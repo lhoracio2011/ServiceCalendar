@@ -35,12 +35,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.servicecalendar.AppContainer
 import app.servicecalendar.data.CatalogRepository
 import app.servicecalendar.data.PlaceWithRates
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.calendar.dayHeading
 import app.servicecalendar.ui.catalog.ColorSwatch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 class PlacePickerViewModel(
     repository: CatalogRepository = AppContainer.instance.catalogRepository,
@@ -71,20 +74,20 @@ fun PlacePickerContent(date: LocalDate, places: List<PlaceWithRates>?, onPick: (
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                EntryStrings.PICKER_TITLE,
+                stringResource(Res.string.entry_picker_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                EntryStrings.pickerSubtitle(date),
+                dayHeading(date),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         HorizontalDivider()
         when {
-            places == null -> PickerMessage(EntryStrings.LOADING)
-            places.isEmpty() -> PickerMessage(EntryStrings.PICKER_EMPTY)
+            places == null -> PickerMessage(stringResource(Res.string.common_loading))
+            places.isEmpty() -> PickerMessage(stringResource(Res.string.entry_picker_empty))
             else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
                 items(places, key = { it.place.id }) { item ->
                     PickerRow(item, onClick = { onPick(item.place.id) })
@@ -108,12 +111,19 @@ private fun PickerMessage(text: String) {
 @Composable
 private fun PickerRow(item: PlaceWithRates, onClick: () -> Unit) {
     val place = item.place
+    val action = stringResource(Res.string.entry_pick_place_action, place.name)
+    val address = place.address
+    val description = if (address.isNullOrBlank()) {
+        stringResource(Res.string.entry_pick_place_description, place.name)
+    } else {
+        stringResource(Res.string.entry_pick_place_description_address, place.name, address)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = EntryStrings.pickPlaceAction(place.name), role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
-                contentDescription = EntryStrings.pickPlaceDescription(place.name, place.address)
+                contentDescription = description
             }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

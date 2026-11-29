@@ -52,21 +52,32 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
+import app.servicecalendar.ui.asString
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 data class ProcedureNameDialog(
     val procedureId: Long?,
     val name: String,
     val generation: Long,
-    val error: String? = null,
+    val error: UiText? = null,
     val saving: Boolean = false,
 )
 
 data class ProcedureListing(val generation: Long?, val procedures: List<Procedure>)
+
+private fun nameErrorText(reason: String): UiText =
+    if (reason == nameTooLongReason()) {
+        UiText.res(Res.string.catalog_error_name_too_long, CatalogLimits.MAX_NAME_LENGTH)
+    } else {
+        UiText.res(Res.string.catalog_error_name_required)
+    }
 
 internal class ProceduresModel(
     private val scope: CoroutineScope,
@@ -91,7 +102,7 @@ internal class ProceduresModel(
 
     var addName: String by mutableStateOf("")
         private set
-    var addError: String? by mutableStateOf(null)
+    var addError: UiText? by mutableStateOf(null)
         private set
     var addSaving: Boolean by mutableStateOf(false)
         private set
@@ -100,7 +111,7 @@ internal class ProceduresModel(
         private set
     private var pendingRemovalGeneration: Long? = null
 
-    var message: String? by mutableStateOf(null)
+    var message: UiText? by mutableStateOf(null)
         private set
 
     var staleData: Boolean by mutableStateOf(false)
@@ -129,13 +140,13 @@ internal class ProceduresModel(
         val opened = listedGeneration ?: generation.value ?: return
         val name = addName
         if (name.isBlank()) {
-            addError = CatalogStrings.ERROR_NAME_REQUIRED
+            addError = UiText.res(Res.string.catalog_error_name_required)
             return
         }
         addSaving = true
         addError = null
         scope.launch {
-            var error: String? = null
+            var error: UiText? = null
             val stale = try {
                 create(name, opened)
                 false
@@ -145,8 +156,7 @@ internal class ProceduresModel(
                 true
             } catch (e: Exception) {
                 error = when {
-                    e is ValidationError && e.field == "name" ->
-                        if (e.reason == nameTooLongReason()) CatalogStrings.nameTooLong() else CatalogStrings.ERROR_NAME_REQUIRED
+                    e is ValidationError && e.field == "name" -> nameErrorText(e.reason)
                     else -> e.toCatalogMessage()
                 }
                 false
@@ -178,13 +188,13 @@ internal class ProceduresModel(
         val current = dialog ?: return
         if (current.saving || !actionsAllowed()) return
         if (current.name.isBlank()) {
-            dialog = current.copy(error = CatalogStrings.ERROR_NAME_REQUIRED)
+            dialog = current.copy(error = UiText.res(Res.string.catalog_error_name_required))
             return
         }
         val submitting = current.copy(saving = true, error = null)
         dialog = submitting
         scope.launch {
-            var error: String? = null
+            var error: UiText? = null
             val stale = try {
                 rename(checkNotNull(submitting.procedureId), submitting.name, submitting.generation)
                 false
@@ -194,8 +204,7 @@ internal class ProceduresModel(
                 true
             } catch (e: Exception) {
                 error = when {
-                    e is ValidationError && e.field == "name" ->
-                        if (e.reason == nameTooLongReason()) CatalogStrings.nameTooLong() else CatalogStrings.ERROR_NAME_REQUIRED
+                    e is ValidationError && e.field == "name" -> nameErrorText(e.reason)
                     else -> e.toCatalogMessage()
                 }
                 false
@@ -296,13 +305,13 @@ class ProceduresViewModel(
 
     val dialog: ProcedureNameDialog? get() = model.dialog
     val pendingRemoval: Procedure? get() = model.pendingRemoval
-    val message: String? get() = model.message
+    val message: UiText? get() = model.message
     val staleData: Boolean get() = model.staleData
     val blocked: Boolean get() = model.blocked
     val restoredNotice: Boolean get() = model.restoredNotice
 
     val addName: String get() = model.addName
-    val addError: String? get() = model.addError
+    val addError: UiText? get() = model.addError
     val addSaving: Boolean get() = model.addSaving
 
     fun updateAddName(name: String) = model.updateAddName(name)
@@ -355,9 +364,9 @@ fun ProceduresContent(
     procedures: List<Procedure>?,
     dialog: ProcedureNameDialog?,
     pendingRemoval: Procedure?,
-    message: String?,
+    message: UiText?,
     addName: String,
-    addError: String?,
+    addError: UiText?,
     addSaving: Boolean,
     onAddNameChange: (String) -> Unit,
     onAdd: () -> Unit,
@@ -378,7 +387,7 @@ fun ProceduresContent(
     Column(Modifier.fillMaxSize()) {
         if (blocked) {
             Text(
-                CatalogStrings.RESTORING,
+                stringResource(Res.string.common_restoring_editing_locked),
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
@@ -388,18 +397,18 @@ fun ProceduresContent(
         OutlinedTextField(
             value = addName,
             onValueChange = onAddNameChange,
-            label = { Text(CatalogStrings.PROCEDURE_NAME) },
+            label = { Text(stringResource(Res.string.catalog_procedure_name)) },
             singleLine = true,
             enabled = !blocked,
             isError = addError != null,
-            supportingText = addError?.let { { Text(it) } },
+            supportingText = addError?.let { error -> { Text(error.asString()) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { if (!blocked) onAdd() }),
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
         )
         val lineColor = MaterialTheme.colorScheme.outline
         when {
-            procedures == null -> Box(Modifier.fillMaxWidth().weight(1f)) { CenteredText(CatalogStrings.LOADING) }
+            procedures == null -> Box(Modifier.fillMaxWidth().weight(1f)) { CenteredText(stringResource(Res.string.common_loading)) }
             else -> LazyColumn(
                 Modifier
                     .fillMaxWidth()
@@ -422,7 +431,7 @@ fun ProceduresContent(
             enabled = !blocked && !addSaving,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text(CatalogStrings.ADD_PROCEDURE, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.catalog_add_procedure), style = MaterialTheme.typography.titleMedium)
         }
     }
 
@@ -432,37 +441,37 @@ fun ProceduresContent(
     if (pendingRemoval != null && !blocked) {
         AlertDialog(
             onDismissRequest = onRemovalDismiss,
-            title = { Text(CatalogStrings.PROCEDURE_REMOVE_TITLE) },
-            text = { Text(CatalogStrings.procedureRemoveText(pendingRemoval.name)) },
+            title = { Text(stringResource(Res.string.catalog_procedure_remove_title)) },
+            text = { Text(stringResource(Res.string.catalog_procedure_remove_text, pendingRemoval.name)) },
             confirmButton = {
                 TextButton(onClick = onRemovalConfirm) {
-                    Text(CatalogStrings.DELETE, color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = onRemovalDismiss) { Text(CatalogStrings.CANCEL) } },
+            dismissButton = { TextButton(onClick = onRemovalDismiss) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
     if (staleData) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(CatalogStrings.STALE_TITLE) },
-            text = { Text(CatalogStrings.STALE_TEXT) },
-            confirmButton = { TextButton(onClick = onReload) { Text(CatalogStrings.STALE_RELOAD) } },
+            title = { Text(stringResource(Res.string.common_data_changed_title)) },
+            text = { Text(stringResource(Res.string.catalog_stale_text)) },
+            confirmButton = { TextButton(onClick = onReload) { Text(stringResource(Res.string.common_reload)) } },
         )
     }
     if (restoredNotice) {
         AlertDialog(
             onDismissRequest = onRestoredNoticeDismiss,
-            title = { Text(CatalogStrings.RESTORED_TITLE) },
-            text = { Text(CatalogStrings.PROCEDURES_RESTORED_TEXT) },
-            confirmButton = { TextButton(onClick = onRestoredNoticeDismiss) { Text(CatalogStrings.RESTORED_OK) } },
+            title = { Text(stringResource(Res.string.common_data_restored_title)) },
+            text = { Text(stringResource(Res.string.catalog_procedures_restored_text)) },
+            confirmButton = { TextButton(onClick = onRestoredNoticeDismiss) { Text(stringResource(Res.string.common_ok)) } },
         )
     }
     if (message != null) {
         AlertDialog(
             onDismissRequest = onMessageDismiss,
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = onMessageDismiss) { Text(CatalogStrings.DIALOG_OK) } },
+            text = { Text(message.asString()) },
+            confirmButton = { TextButton(onClick = onMessageDismiss) { Text(stringResource(Res.string.common_ok)) } },
         )
     }
 }
@@ -475,6 +484,8 @@ private fun ProcedureRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val renameLabel = stringResource(Res.string.catalog_procedure_rename)
+    val deleteLabel = stringResource(Res.string.common_delete)
     Row(
         modifier = modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onRename).padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -489,13 +500,13 @@ private fun ProcedureRow(
         IconButton(
             onClick = onRename,
             enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = CatalogStrings.PROCEDURE_RENAME },
-        ) { Text(CatalogStrings.PROCEDURE_EDIT_ICON) }
+            modifier = Modifier.semantics { contentDescription = renameLabel },
+        ) { Text(stringResource(Res.string.catalog_procedure_edit_icon)) }
         IconButton(
             onClick = onRemove,
             enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = CatalogStrings.DELETE },
-        ) { Text(CatalogStrings.PROCEDURE_DELETE_ICON, color = if (enabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
+            modifier = Modifier.semantics { contentDescription = deleteLabel },
+        ) { Text(stringResource(Res.string.catalog_procedure_delete_icon), color = if (enabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -512,24 +523,24 @@ private fun ProcedureNameDialogView(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(CatalogStrings.PROCEDURE_RENAME_TITLE)
+            Text(stringResource(Res.string.catalog_procedure_rename_title))
         },
         text = {
             OutlinedTextField(
                 value = dialog.name,
                 onValueChange = onNameChange,
-                label = { Text(CatalogStrings.PROCEDURE_NAME) },
+                label = { Text(stringResource(Res.string.catalog_procedure_name)) },
                 singleLine = true,
                 isError = dialog.error != null,
-                supportingText = dialog.error?.let { { Text(it) } },
+                supportingText = dialog.error?.let { error -> { Text(error.asString()) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (!blocked) onSubmit() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
         confirmButton = {
-            TextButton(onClick = onSubmit, enabled = !dialog.saving && !blocked) { Text(CatalogStrings.SAVE) }
+            TextButton(onClick = onSubmit, enabled = !dialog.saving && !blocked) { Text(stringResource(Res.string.common_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(CatalogStrings.CANCEL) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }

@@ -1,5 +1,7 @@
 package app.servicecalendar.ui.catalog
 
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -71,5 +73,5 @@ internal inline fun <T> tryCatalog(onError: (Exception) -> Unit, block: () -> T)
         null
     }
 
-internal fun Exception.toCatalogMessage(): String =
-    (this as? DomainException)?.toUserMessage() ?: CatalogStrings.UNEXPECTED_ERROR
+internal fun Exception.toCatalogMessage(): UiText =
+    (this as? DomainException)?.toUserMessage() ?: UiText.res(Res.string.common_unexpected_error)

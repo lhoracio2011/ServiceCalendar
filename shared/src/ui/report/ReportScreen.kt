@@ -44,7 +44,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.servicecalendar.data.PeriodReport
 import app.servicecalendar.data.PlaceReportRow
 import app.servicecalendar.data.ProcedureReportRow
+import app.servicecalendar.money.NO_PERCENT
 import app.servicecalendar.money.formatPercent
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
+import app.servicecalendar.ui.asString
+import app.servicecalendar.ui.calendar.dateText
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import app.servicecalendar.model.Place
 import app.servicecalendar.money.MinorAmount
 import app.servicecalendar.money.formatAmount
@@ -82,16 +89,16 @@ fun ReportContent(
             onPickTo = { picker = PickerTarget.To },
         )
         when (state) {
-            is ReportUiState.Loading -> InfoText(ReportStrings.LOADING, null)
-            is ReportUiState.Empty -> InfoText(ReportStrings.EMPTY, ReportStrings.EMPTY_HINT)
-            is ReportUiState.Error -> ErrorBanner(ReportStrings.errorText(state.reason))
+            is ReportUiState.Loading -> InfoText(stringResource(Res.string.common_loading), null)
+            is ReportUiState.Empty -> InfoText(stringResource(Res.string.report_empty), stringResource(Res.string.report_empty_hint))
+            is ReportUiState.Error -> ErrorBanner(stringResource(state.reason.messageResource()))
             is ReportUiState.Data -> ReportData(state.report)
         }
     }
 
     when (picker) {
         PickerTarget.From -> DateDialog(
-            title = ReportStrings.PICK_FROM_TITLE,
+            title = stringResource(Res.string.report_pick_from_title),
             initial = state.from,
             onPicked = {
                 onFromChange(it)
@@ -101,7 +108,7 @@ fun ReportContent(
         )
 
         PickerTarget.To -> DateDialog(
-            title = ReportStrings.PICK_TO_TITLE,
+            title = stringResource(Res.string.report_pick_to_title),
             initial = state.to,
             onPicked = {
                 onToChange(it)
@@ -126,16 +133,16 @@ private fun PeriodSelectors(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         DateButton(
-            label = ReportStrings.FROM_LABEL,
+            label = stringResource(Res.string.report_from),
             date = from,
-            description = ReportStrings.fromDescription(from),
+            description = stringResource(Res.string.report_from_description, dateText(from)),
             onClick = onPickFrom,
             modifier = Modifier.weight(1f),
         )
         DateButton(
-            label = ReportStrings.TO_LABEL,
+            label = stringResource(Res.string.report_to),
             date = to,
-            description = ReportStrings.toDescription(to),
+            description = stringResource(Res.string.report_to_description, dateText(to)),
             onClick = onPickTo,
             modifier = Modifier.weight(1f),
         )
@@ -157,7 +164,7 @@ private fun DateButton(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(ReportStrings.dateText(date), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(dateText(date), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         }
     }
 }
@@ -179,9 +186,9 @@ private fun DateDialog(
                     val millis = pickerState.selectedDateMillis
                     if (millis != null) onPicked(pickerMillisToDate(millis)) else onDismiss()
                 },
-            ) { Text(ReportStrings.PICK_CONFIRM) }
+            ) { Text(stringResource(Res.string.common_ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(ReportStrings.PICK_CANCEL) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) } },
     ) {
         DatePicker(
             state = pickerState,
@@ -200,7 +207,7 @@ private fun DateDialog(
 private fun ReportData(report: PeriodReport) {
     Column(Modifier.fillMaxSize()) {
         Text(
-            text = ReportStrings.periodHeading(report.from, report.to),
+            text = stringResource(Res.string.report_period_heading, dateText(report.from), dateText(report.to)),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -215,8 +222,23 @@ private fun ReportData(report: PeriodReport) {
 @Composable
 private fun PlaceRow(row: PlaceReportRow) {
     val total = formatAmount(row.total)
-    val name = row.place.name + if (row.place.archived) ReportStrings.ARCHIVED_SUFFIX else ""
+    val name = if (row.place.archived) stringResource(Res.string.common_archived_name, row.place.name) else row.place.name
     val percent = row.percent?.let { formatPercent(it) }
+    val rowDescription = stringResource(
+        Res.string.report_row_description,
+        name,
+        total,
+        daysCountText(row.entryDays).asString(),
+        statsDescription(row.scheduled, row.completed, percent),
+    ) + row.procedures.map {
+        ". " + stringResource(
+            Res.string.report_procedure_description,
+            procedureName(it.name, it.archived),
+            it.quantity,
+            formatAmount(it.total),
+        )
+    }.joinToString("")
+    val statsText = statsLine(row.scheduled, row.completed, formatPercent(row.percent))
     Surface(
         shape = RoundedCornerShape(8.dp),
         tonalElevation = 2.dp,
@@ -227,15 +249,7 @@ private fun PlaceRow(row: PlaceReportRow) {
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .clearAndSetSemantics {
-                    contentDescription = ReportStrings.rowDescription(
-                        row.place.name,
-                        row.place.archived,
-                        total,
-                        row.entryDays,
-                        ReportStrings.statsDescription(row.scheduled, row.completed, percent),
-                    ) + row.procedures.joinToString("") {
-                        ". " + ReportStrings.procedureDescription(it.name, it.archived, it.quantity, formatAmount(it.total))
-                    }
+                    contentDescription = rowDescription
                 },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,7 +264,7 @@ private fun PlaceRow(row: PlaceReportRow) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = ReportStrings.entryDaysText(row.entryDays),
+                        text = stringResource(Res.string.report_entry_days, row.entryDays),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -259,9 +273,14 @@ private fun PlaceRow(row: PlaceReportRow) {
             }
             Column(Modifier.padding(start = 40.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 row.procedures.forEach { procedure ->
+                    val procedureLine = stringResource(
+                        Res.string.common_name_times_quantity,
+                        procedureName(procedure.name, procedure.archived),
+                        procedure.quantity,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = ReportStrings.procedureLine(procedure.name, procedure.archived, procedure.quantity),
+                            text = procedureLine,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -277,7 +296,7 @@ private fun PlaceRow(row: PlaceReportRow) {
                     }
                 }
                 Text(
-                    text = ReportStrings.statsLine(row.scheduled, row.completed, formatPercent(row.percent)),
+                    text = statsText,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 4.dp),
@@ -291,6 +310,11 @@ private fun PlaceRow(row: PlaceReportRow) {
 private fun TotalBar(report: PeriodReport) {
     val text = formatAmount(report.total)
     val percent = report.percent?.let { formatPercent(it) }
+    val totalDescription = stringResource(
+        Res.string.report_total_description,
+        text,
+        statsDescription(report.scheduled, report.completed, percent),
+    )
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
         Column(
@@ -298,18 +322,15 @@ private fun TotalBar(report: PeriodReport) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .clearAndSetSemantics {
-                    contentDescription = ReportStrings.totalDescription(
-                        text,
-                        ReportStrings.statsDescription(report.scheduled, report.completed, percent),
-                    )
+                    contentDescription = totalDescription
                 },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(ReportStrings.TOTAL, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.report_total), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Text(
-                text = ReportStrings.statsLine(report.scheduled, report.completed, formatPercent(report.percent)),
+                text = statsLine(report.scheduled, report.completed, formatPercent(report.percent)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp),
@@ -317,6 +338,29 @@ private fun TotalBar(report: PeriodReport) {
         }
     }
 }
+
+private fun ReportError.messageResource(): StringResource = when (this) {
+    ReportError.InvalidPeriod -> Res.string.report_error_period
+    ReportError.AmountTooLarge -> Res.string.report_error_amount
+    ReportError.Unavailable -> Res.string.report_error_unavailable
+}
+
+@Composable
+private fun procedureName(name: String, archived: Boolean): String =
+    if (archived) stringResource(Res.string.common_archived_name, name) else name
+
+@Composable
+private fun statsLine(scheduled: Long?, completed: Long, percent: String): String =
+    stringResource(Res.string.report_stats_line, scheduled?.toString() ?: NO_PERCENT, completed, percent)
+
+@Composable
+private fun statsDescription(scheduled: Long?, completed: Long, percent: String?): String =
+    stringResource(
+        Res.string.report_stats_description,
+        scheduled?.toString() ?: stringResource(Res.string.calendar_not_entered),
+        completed,
+        percent ?: stringResource(Res.string.calendar_not_available),
+    )
 
 @Composable
 private fun ErrorBanner(message: String) {
@@ -396,3 +440,6 @@ private fun ReportEmptyPreview() = ServiceCalendarTheme {
 private fun ReportErrorPreview() = ServiceCalendarTheme {
     ReportContent(ReportUiState.Error(previewTo, previewFrom, ReportError.InvalidPeriod), {}, {})
 }
+
+internal fun daysCountText(count: Int): UiText =
+    UiText.plural(Res.string.report_days_count_one, Res.string.report_days_count_other, count)

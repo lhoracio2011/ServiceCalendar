@@ -35,7 +35,10 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import app.servicecalendar.money.formatPercent
-import app.servicecalendar.ui.entry.EntryStrings
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
+import app.servicecalendar.ui.asString
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -113,6 +116,7 @@ fun CalendarContent(
     onEditScheduled: (placeId: Long, current: Int?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
+    val addDescription = stringResource(Res.string.calendar_add)
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             MonthHeader(state, onPreviousMonth, onNextMonth, onToday)
@@ -143,7 +147,7 @@ fun CalendarContent(
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
                 .size(48.dp)
-                .semantics { contentDescription = CalendarStrings.ADD },
+                .semantics { contentDescription = addDescription },
         ) {
             Icon(AppIcons.Add, contentDescription = null, modifier = Modifier.size(32.dp))
         }
@@ -157,6 +161,7 @@ private fun MonthHeader(
     onNextMonth: () -> Unit,
     onToday: () -> Unit,
 ) {
+    val monthTitle = monthTitle(state.month)
     Surface(
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -170,12 +175,12 @@ private fun MonthHeader(
             ) {
                 Icon(
                     imageVector = AppIcons.ArrowBack,
-                    contentDescription = CalendarStrings.PREVIOUS_MONTH,
+                    contentDescription = stringResource(Res.string.calendar_previous_month),
                     modifier = Modifier.size(24.dp),
                 )
             }
             Text(
-                text = CalendarStrings.monthTitle(state.month).uppercase(),
+                text = monthTitle.uppercase(),
                 style = MaterialTheme.typography.titleMedium,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
@@ -185,7 +190,7 @@ private fun MonthHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.Center).offset(x = (-24).dp).semantics {
                     heading()
-                    contentDescription = CalendarStrings.monthTitle(state.month)
+                    contentDescription = monthTitle
                 },
             )
             IconButton(
@@ -194,7 +199,7 @@ private fun MonthHeader(
             ) {
                 Icon(
                     imageVector = AppIcons.Today,
-                    contentDescription = CalendarStrings.TODAY_DESCRIPTION,
+                    contentDescription = stringResource(Res.string.calendar_go_to_today),
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -205,7 +210,7 @@ private fun MonthHeader(
             ) {
                 Icon(
                     imageVector = AppIcons.ArrowForward,
-                    contentDescription = CalendarStrings.NEXT_MONTH,
+                    contentDescription = stringResource(Res.string.calendar_next_month),
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -222,15 +227,16 @@ private fun WeekdayHeader() {
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(54.dp), verticalAlignment = Alignment.CenterVertically) {
             weekdayOrder().forEach { day ->
+                val weekdayName = localWeekdayFull(day)
                 Text(
-                    text = CalendarStrings.weekdayShort(day),
+                    text = localWeekdayNarrow(day),
                     style = MaterialTheme.typography.labelLarge,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .semantics { contentDescription = CalendarStrings.weekdayFull(day) },
+                        .semantics { contentDescription = weekdayName },
                 )
             }
         }
@@ -278,13 +284,18 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val names = marks.map { it.placeName }
-    val description = CalendarStrings.dayCellDescription(
+    val description = dayCellDescription(
         date = cell.date,
         recordCount = if (cell.inMonth) marks.size else null,
         placeNames = names,
         isToday = isToday,
         isSelected = isSelected,
     )
+    val marksDescription = if (names.isEmpty()) {
+        null
+    } else {
+        stringResource(Res.string.calendar_marks_description, names.joinToString(stringResource(Res.string.common_list_separator)))
+    }
     val colors = MaterialTheme.colorScheme
     val ink = calendarInk()
     val numberColor = when {
@@ -324,7 +335,7 @@ private fun DayCell(
         Row(
             modifier = Modifier
                 .offset(y = 20.dp)
-                .semantics { if (names.isNotEmpty()) contentDescription = CalendarStrings.marksDescription(names) },
+                .semantics { if (marksDescription != null) contentDescription = marksDescription },
             horizontalArrangement = Arrangement.spacedBy(2.5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -336,13 +347,50 @@ private fun DayCell(
 }
 
 @Composable
+private fun dayCellDescription(
+    date: LocalDate,
+    recordCount: Int?,
+    placeNames: List<String>,
+    isToday: Boolean,
+    isSelected: Boolean,
+): String {
+    val separator = stringResource(Res.string.common_list_separator)
+    val parts = mutableListOf(dateText(date))
+    if (isToday) parts += stringResource(Res.string.calendar_today_mark)
+    if (isSelected) parts += stringResource(Res.string.calendar_selected_mark)
+    if (recordCount != null) {
+        val records = if (recordCount == 0) {
+            stringResource(Res.string.calendar_records_none)
+        } else {
+            recordsCountText(recordCount).asString()
+        }
+        parts += if (placeNames.isNotEmpty()) {
+            stringResource(Res.string.calendar_day_records_places, records, placeNames.joinToString(separator))
+        } else {
+            records
+        }
+    }
+    return parts.joinToString(separator)
+}
+
+@Composable
 private fun PlaceCard(card: PlaceDayCard, date: LocalDate, onClick: () -> Unit, onEditScheduled: () -> Unit) {
-    val name = card.place.name + if (card.place.archived) CalendarStrings.ARCHIVED_SUFFIX else ""
+    val name = if (card.place.archived) stringResource(Res.string.common_archived_name, card.place.name) else card.place.name
     val total = formatAmount(card.placeTotal)
     val ink = calendarInk()
     val scheduledText = card.scheduled?.toString()
     val completedText = card.completed.toString()
     val percentText = formatPercent(card.percent)
+    val scheduledDescription = stringResource(
+        Res.string.calendar_scheduled_description,
+        scheduledText ?: stringResource(Res.string.calendar_not_entered),
+    )
+    val completedDescription = stringResource(Res.string.calendar_completed_description, completedText)
+    val percentDescription = stringResource(
+        Res.string.calendar_percent_description,
+        if (card.percent == null) stringResource(Res.string.calendar_not_available) else percentText,
+    )
+    val cardDescription = stringResource(Res.string.calendar_card_description, name, total)
     // The card itself is not one clickable node: that would swallow the semantics of the A box. The date area and the body
     // are separate tap targets, and only the body is announced.
     Surface(
@@ -364,7 +412,7 @@ private fun PlaceCard(card: PlaceDayCard, date: LocalDate, onClick: () -> Unit, 
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
-                            text = CalendarStrings.cardDate(date),
+                            text = cardDate(date),
                             style = MaterialTheme.typography.bodyLarge,
                             fontSize = 16.sp,
                             color = ink,
@@ -373,29 +421,27 @@ private fun PlaceCard(card: PlaceDayCard, date: LocalDate, onClick: () -> Unit, 
                         )
                     }
                     StatBox(
-                        label = CalendarStrings.LABEL_SCHEDULED,
+                        label = stringResource(Res.string.calendar_label_scheduled),
                         value = scheduledText.orEmpty(),
-                        description = CalendarStrings.scheduledDescription(scheduledText),
+                        description = scheduledDescription,
                         onClick = onEditScheduled,
                     )
                     StatBox(
-                        label = CalendarStrings.LABEL_COMPLETED,
+                        label = stringResource(Res.string.calendar_label_completed),
                         value = completedText,
-                        description = CalendarStrings.completedDescription(completedText),
+                        description = completedDescription,
                     )
                     StatBox(
-                        label = CalendarStrings.LABEL_PERCENT,
+                        label = stringResource(Res.string.calendar_label_percent),
                         value = percentText,
-                        description = CalendarStrings.percentDescription(
-                            if (card.percent == null) CalendarStrings.NOT_AVAILABLE else percentText,
-                        ),
+                        description = percentDescription,
                     )
                 }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onClick)
-                        .clearAndSetSemantics { contentDescription = CalendarStrings.cardDescription(name, total) },
+                        .clearAndSetSemantics { contentDescription = cardDescription },
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                         Text(
@@ -418,7 +464,7 @@ private fun PlaceCard(card: PlaceDayCard, date: LocalDate, onClick: () -> Unit, 
                     }
                     card.lines.forEach { line ->
                         Text(
-                            text = CalendarStrings.lineText(line.procedureName, line.quantity),
+                            text = stringResource(Res.string.common_name_times_quantity, line.procedureName, line.quantity),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -488,9 +534,9 @@ private fun ScheduledDialogHost(model: ScheduledEditModel) {
     if (model.staleNotice) {
         AlertDialog(
             onDismissRequest = model::dismissStaleNotice,
-            title = { Text(EntryStrings.STALE_TITLE) },
-            text = { Text(CalendarStrings.SCHEDULED_STALE_TEXT) },
-            confirmButton = { TextButton(onClick = model::dismissStaleNotice) { Text(EntryStrings.RESTORED_OK) } },
+            title = { Text(stringResource(Res.string.common_data_changed_title)) },
+            text = { Text(stringResource(Res.string.calendar_scheduled_stale_text)) },
+            confirmButton = { TextButton(onClick = model::dismissStaleNotice) { Text(stringResource(Res.string.common_ok)) } },
         )
     }
 }
@@ -498,13 +544,15 @@ private fun ScheduledDialogHost(model: ScheduledEditModel) {
 @Composable
 private fun ScheduledDialog(
     edit: ScheduledEdit,
-    error: String?,
+    error: UiText?,
     saving: Boolean,
     onTextChange: () -> Unit,
     onSave: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
     var text by remember(edit) { mutableStateOf(edit.initial?.toString().orEmpty()) }
+    val errorText = error?.asString()
+    val dialogTitle = stringResource(Res.string.calendar_scheduled_dialog_title)
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(edit) {
@@ -513,7 +561,7 @@ private fun ScheduledDialog(
     }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(CalendarStrings.SCHEDULED_DIALOG_TITLE) },
+        title = { Text(dialogTitle) },
         text = {
             OutlinedTextField(
                 value = text,
@@ -522,22 +570,22 @@ private fun ScheduledDialog(
                     onTextChange()
                 },
                 singleLine = true,
-                label = { Text(CalendarStrings.SCHEDULED_FIELD) },
-                isError = error != null,
-                supportingText = error?.let { message -> { Text(message) } },
+                label = { Text(stringResource(Res.string.calendar_scheduled_field)) },
+                isError = errorText != null,
+                supportingText = errorText?.let { message -> { Text(message) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onSave(text) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics {
-                    contentDescription = CalendarStrings.SCHEDULED_DIALOG_TITLE
-                    error?.let { message -> error(message) }
+                    contentDescription = dialogTitle
+                    errorText?.let { message -> error(message) }
                 },
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(text) }, enabled = !saving) { Text(CalendarStrings.SCHEDULED_SAVE) }
+            TextButton(onClick = { onSave(text) }, enabled = !saving) { Text(stringResource(Res.string.common_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onCancel, enabled = !saving) { Text(CalendarStrings.SCHEDULED_CANCEL) }
+            TextButton(onClick = onCancel, enabled = !saving) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
@@ -587,3 +635,6 @@ private fun CalendarWithEntriesPreview() = ServiceCalendarTheme {
 private fun CalendarEmptyDayPreview() = ServiceCalendarTheme {
     CalendarContent(previewState(false), {}, {}, {}, {}, {}, { _, _ -> })
 }
+
+internal fun recordsCountText(count: Int): UiText =
+    UiText.plural(Res.string.calendar_records_count_one, Res.string.calendar_records_count_other, count)

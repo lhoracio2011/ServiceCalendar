@@ -1,12 +1,13 @@
 package app.servicecalendar.ui.calendar
 
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.servicecalendar.domain.StaleGeneration
 import app.servicecalendar.domain.ValidationError
 import app.servicecalendar.ui.entry.CountInput
-import app.servicecalendar.ui.entry.EntryStrings
 import app.servicecalendar.ui.entry.parseCountInput
 import app.servicecalendar.ui.entry.toEntryMessage
 import kotlinx.coroutines.CancellationException
@@ -30,7 +31,7 @@ internal class ScheduledEditModel(
     var editing: ScheduledEdit? by mutableStateOf(null)
         private set
 
-    var error: String? by mutableStateOf(null)
+    var error: UiText? by mutableStateOf(null)
         private set
 
     var saving: Boolean by mutableStateOf(false)
@@ -82,7 +83,7 @@ internal class ScheduledEditModel(
                 editing = null
                 staleNotice = true
             } catch (e: ValidationError) {
-                error = EntryStrings.ERROR_SCHEDULED_REJECTED
+                error = UiText.res(Res.string.entry_error_scheduled_rejected)
             } catch (e: Exception) {
                 error = e.toEntryMessage()
             } finally {

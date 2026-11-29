@@ -1,5 +1,6 @@
 package app.servicecalendar.backup
 
+import app.servicecalendar.ui.key
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -22,7 +23,7 @@ class SnapshotValidatorTest {
         assertTrue(result is SnapshotValidationResult.Invalid, "Expected $expected but the snapshot was accepted")
         assertEquals(expected, result.reason, "detail: ${result.detail}")
         assertTrue(result.detail.isNotBlank())
-        assertTrue(result.userMessage().isNotBlank())
+        assertEquals("snapshot_" + expected.name.lowercase(), result.userMessage().key)
     }
 
     private fun assertValid(snapshot: BackupSnapshot) {
@@ -409,7 +410,7 @@ class SnapshotValidatorTest {
         val result = parseAndValidate(json, maxChars)
         assertTrue(result is SnapshotValidationResult.Invalid, "Expected $expected")
         assertEquals(expected, result.reason, "detail: ${result.detail}")
-        assertTrue(result.userMessage().isNotBlank())
+        assertEquals("snapshot_" + expected.name.lowercase(), result.userMessage().key)
     }
 
     @Test
@@ -490,14 +491,10 @@ class SnapshotValidatorTest {
     }
 
     @Test
-    fun `every reason has a distinct non-empty English message`() {
-        val messages = SnapshotInvalidReason.entries.map { it.userMessage() }
-        assertTrue(messages.all { it.isNotBlank() })
-        assertEquals(messages.size, messages.toSet().size, "Reason messages must differ")
-        val latin = Regex("[A-Za-z]")
-        val cyrillic = Regex("[А-Яа-яІіЇїЄєҐґ]")
-        for (message in messages) {
-            assertTrue(latin.containsMatchIn(message) && !cyrillic.containsMatchIn(message), message)
-        }
+    fun `every reason has its own resource key`() {
+        val keys = SnapshotInvalidReason.entries.map { it.userMessage().key }
+        assertTrue(keys.all { !it.isNullOrBlank() })
+        assertEquals(keys.size, keys.toSet().size, "Reason messages must differ")
+        assertEquals(SnapshotInvalidReason.entries.map { "snapshot_" + it.name.lowercase() }, keys)
     }
 }

@@ -3,8 +3,10 @@ package app.servicecalendar.ui.entry
 import app.servicecalendar.data.DayEntryEditorData
 import app.servicecalendar.data.DayEntryEditorRow
 import app.servicecalendar.domain.ValidationError
+import app.servicecalendar.ui.UiText
 import app.servicecalendar.model.Place
 import app.servicecalendar.money.MinorAmount
+import app.servicecalendar.ui.calendar.dayHeading
 import app.servicecalendar.ui.calendar.localMediumDate
 import app.servicecalendar.ui.calendar.localWeekdayFull
 import kotlinx.datetime.DayOfWeek
@@ -342,18 +344,18 @@ class DayEntryEditorStateTest {
         val state = twoProcedures()
         state.applyError(ValidationError("placeId", "the place is archived"))
         assertNotNull(state.generalError)
-        state.showGeneralError("Failure")
-        assertEquals("Failure", state.generalError)
+        state.showGeneralError(UiText.Raw("Failure"))
+        assertEquals(UiText.Raw("Failure"), state.generalError)
     }
 
     @Test
     fun `entry date is formatted with weekday month name and year`() {
         // Names come from the system locale (covered by LocaleDates*Test); this checks the composition.
         fun expected(d: LocalDate) = localWeekdayFull(d.dayOfWeek) + ", " + localMediumDate(d)
-        assertEquals(expected(LocalDate(2026, 11, 2)), formatEntryDate(LocalDate(2026, 11, 2)))
-        assertEquals(localWeekdayFull(DayOfWeek.MONDAY), formatEntryDate(LocalDate(2026, 11, 2)).substringBefore(", "))
-        assertEquals(expected(LocalDate(2026, 11, 1)), formatEntryDate(LocalDate(2026, 11, 1)))
-        assertEquals(expected(LocalDate(2026, 12, 31)), formatEntryDate(LocalDate(2026, 12, 31)))
+        assertEquals(expected(LocalDate(2026, 11, 2)), dayHeading(LocalDate(2026, 11, 2)))
+        assertEquals(localWeekdayFull(DayOfWeek.MONDAY), dayHeading(LocalDate(2026, 11, 2)).substringBefore(", "))
+        assertEquals(expected(LocalDate(2026, 11, 1)), dayHeading(LocalDate(2026, 11, 1)))
+        assertEquals(expected(LocalDate(2026, 12, 31)), dayHeading(LocalDate(2026, 12, 31)))
     }
 
     private fun withScheduled(scheduled: Int?) = DayEntryEditorState(

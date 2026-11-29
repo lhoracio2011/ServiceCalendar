@@ -32,10 +32,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.servicecalendar.AppContainer
 import app.servicecalendar.data.CatalogRepository
 import app.servicecalendar.data.PlaceWithRates
+import app.servicecalendar.resources.*
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
+import org.jetbrains.compose.resources.stringResource
 
 class PlacesViewModel(
     repository: CatalogRepository = AppContainer.instance.catalogRepository,
@@ -54,11 +56,12 @@ fun PlacesScreen(onOpenPlace: (Long?) -> Unit) {
 
 @Composable
 fun PlacesContent(places: List<PlaceWithRates>?, onOpenPlace: (Long?) -> Unit) {
+    val addPlaceLabel = stringResource(Res.string.catalog_add_place)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             when {
-                places == null -> CenteredText(CatalogStrings.LOADING)
-                places.isEmpty() -> CenteredText(CatalogStrings.PLACES_EMPTY)
+                places == null -> CenteredText(stringResource(Res.string.common_loading))
+                places.isEmpty() -> CenteredText(stringResource(Res.string.catalog_places_empty))
                 else -> LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                     items(places, key = { it.place.id }) { item ->
                         PlaceRow(item, onClick = { onOpenPlace(item.place.id) })
@@ -75,9 +78,9 @@ fun PlacesContent(places: List<PlaceWithRates>?, onOpenPlace: (Long?) -> Unit) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
-                .semantics { contentDescription = CatalogStrings.ADD_PLACE },
+                .semantics { contentDescription = addPlaceLabel },
         ) {
-            Text(CatalogStrings.ADD, style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(Res.string.common_add_symbol), style = MaterialTheme.typography.headlineSmall)
         }
     }
 }

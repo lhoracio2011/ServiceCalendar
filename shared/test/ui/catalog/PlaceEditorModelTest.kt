@@ -8,6 +8,7 @@ import app.servicecalendar.model.Place
 import app.servicecalendar.model.PlaceRate
 import app.servicecalendar.model.Procedure
 import app.servicecalendar.money.MinorAmount
+import app.servicecalendar.ui.key
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,7 +142,7 @@ class PlaceEditorModelTest {
         awaitUntil("editor was not replaced by the message") { model.loadError != null }
 
         assertNull(model.state)
-        assertEquals(CatalogStrings.PLACE_GONE_AFTER_RESTORE, model.loadError)
+        assertEquals("catalog_place_gone_after_restore", model.loadError?.key)
         model.save()
         model.remove()
         settle()

@@ -4,6 +4,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.YearMonth
+import app.servicecalendar.ui.key
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -167,9 +168,7 @@ class MonthGridTest {
 
     @Test
     fun `calendar header starts on Sunday with single letters`() {
-        val header = weekdayOrder().map { CalendarStrings.weekdayShort(it) }
         // Letters come from the system locale (covered by LocaleDates*Test); here only the Sunday-first order matters.
-        assertEquals(weekdayOrder().map { localWeekdayNarrow(it) }, header)
         assertEquals(DayOfWeek.SUNDAY, weekdayOrder().first())
         // The default grid also starts on Sunday; 1 November 2026 is a Sunday.
         val g = buildMonthGrid(YearMonth(2026, 11))
@@ -179,9 +178,20 @@ class MonthGridTest {
 
     @Test
     fun `records count uses English singular and plural`() {
-        assertEquals("no entries", CalendarStrings.recordsCount(0))
-        assertEquals("1 entry", CalendarStrings.recordsCount(1))
-        assertEquals("2 entries", CalendarStrings.recordsCount(2))
-        assertEquals("21 entries", CalendarStrings.recordsCount(21))
+        for ((count, key) in listOf(0 to "calendar_records_count_other", 1 to "calendar_records_count_one",
+            2 to "calendar_records_count_other", 11 to "calendar_records_count_other",
+            21 to "calendar_records_count_other", 101 to "calendar_records_count_other")) {
+            val text = recordsCountText(count)
+            assertEquals(key, text.key, "count $count")
+            assertEquals(listOf<Any>(count), (text as app.servicecalendar.ui.UiText.Plural).args)
+        }
+    }
+
+    @Test
+    fun `days count uses English singular and plural`() {
+        for (count in listOf(0, 1, 2, 11, 21, 101)) {
+            val expected = if (count == 1) "report_days_count_one" else "report_days_count_other"
+            assertEquals(expected, app.servicecalendar.ui.report.daysCountText(count).key, "count $count")
+        }
     }
 }

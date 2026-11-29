@@ -1,6 +1,8 @@
 package app.servicecalendar.backup
 
 import app.servicecalendar.domain.CatalogLimits
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
 import app.servicecalendar.domain.ValidationError
 import app.servicecalendar.domain.parseStorageDate
 import kotlin.time.Instant
@@ -71,36 +73,36 @@ enum class SnapshotInvalidReason {
     EMPTY_ENTRY,
 }
 
-fun SnapshotInvalidReason.userMessage(): String = when (this) {
-    SnapshotInvalidReason.MALFORMED_JSON -> "The backup file is damaged or is not a backup from this app."
-    SnapshotInvalidReason.TOO_LARGE -> "The backup file is too large to restore."
-    SnapshotInvalidReason.MISSING_FIELD -> "The backup is missing required data."
-    SnapshotInvalidReason.WRONG_FIELD_TYPE -> "The backup contains data in the wrong format."
-    SnapshotInvalidReason.NEWER_VERSION -> "The backup was created by a newer version of the app. Update the app to restore it."
-    SnapshotInvalidReason.UNSUPPORTED_VERSION -> "This backup version is not supported."
-    SnapshotInvalidReason.INVALID_CREATED_AT -> "The backup has an invalid creation time."
-    SnapshotInvalidReason.INVALID_CURRENCY -> "The backup has an invalid currency code."
-    SnapshotInvalidReason.TOO_MANY_ROWS -> "The backup has too many records."
-    SnapshotInvalidReason.INVALID_ID -> "The backup has an invalid record ID."
-    SnapshotInvalidReason.BLANK_NAME -> "The backup has a procedure or place without a name."
-    SnapshotInvalidReason.NAME_TOO_LONG -> "The backup has a name or address that is too long."
-    SnapshotInvalidReason.DUPLICATE_ID -> "The backup has records with the same ID."
-    SnapshotInvalidReason.INVALID_COLOR -> "The backup has a place with an invalid color."
-    SnapshotInvalidReason.DANGLING_REFERENCE -> "The backup refers to a place, procedure or entry that does not exist."
-    SnapshotInvalidReason.DUPLICATE_PAIR -> "The backup has a duplicate price, day entry or entry line."
-    SnapshotInvalidReason.NEGATIVE_AMOUNT -> "The backup has a negative amount."
-    SnapshotInvalidReason.INVALID_QUANTITY -> "The backup has an invalid procedure quantity."
-    SnapshotInvalidReason.INVALID_DATE -> "The backup has an invalid entry date."
-    SnapshotInvalidReason.AMOUNT_OVERFLOW -> "The amounts in the backup are too large."
-    SnapshotInvalidReason.INVALID_SCHEDULED_COUNT -> "The backup has an invalid number of scheduled procedures."
-    SnapshotInvalidReason.EMPTY_ENTRY -> "The backup has a day entry without procedures or a scheduled count."
+fun SnapshotInvalidReason.userMessage(): UiText = when (this) {
+    SnapshotInvalidReason.MALFORMED_JSON -> UiText.res(Res.string.snapshot_malformed_json)
+    SnapshotInvalidReason.TOO_LARGE -> UiText.res(Res.string.snapshot_too_large)
+    SnapshotInvalidReason.MISSING_FIELD -> UiText.res(Res.string.snapshot_missing_field)
+    SnapshotInvalidReason.WRONG_FIELD_TYPE -> UiText.res(Res.string.snapshot_wrong_field_type)
+    SnapshotInvalidReason.NEWER_VERSION -> UiText.res(Res.string.snapshot_newer_version)
+    SnapshotInvalidReason.UNSUPPORTED_VERSION -> UiText.res(Res.string.snapshot_unsupported_version)
+    SnapshotInvalidReason.INVALID_CREATED_AT -> UiText.res(Res.string.snapshot_invalid_created_at)
+    SnapshotInvalidReason.INVALID_CURRENCY -> UiText.res(Res.string.snapshot_invalid_currency)
+    SnapshotInvalidReason.TOO_MANY_ROWS -> UiText.res(Res.string.snapshot_too_many_rows)
+    SnapshotInvalidReason.INVALID_ID -> UiText.res(Res.string.snapshot_invalid_id)
+    SnapshotInvalidReason.BLANK_NAME -> UiText.res(Res.string.snapshot_blank_name)
+    SnapshotInvalidReason.NAME_TOO_LONG -> UiText.res(Res.string.snapshot_name_too_long)
+    SnapshotInvalidReason.DUPLICATE_ID -> UiText.res(Res.string.snapshot_duplicate_id)
+    SnapshotInvalidReason.INVALID_COLOR -> UiText.res(Res.string.snapshot_invalid_color)
+    SnapshotInvalidReason.DANGLING_REFERENCE -> UiText.res(Res.string.snapshot_dangling_reference)
+    SnapshotInvalidReason.DUPLICATE_PAIR -> UiText.res(Res.string.snapshot_duplicate_pair)
+    SnapshotInvalidReason.NEGATIVE_AMOUNT -> UiText.res(Res.string.snapshot_negative_amount)
+    SnapshotInvalidReason.INVALID_QUANTITY -> UiText.res(Res.string.snapshot_invalid_quantity)
+    SnapshotInvalidReason.INVALID_DATE -> UiText.res(Res.string.snapshot_invalid_date)
+    SnapshotInvalidReason.AMOUNT_OVERFLOW -> UiText.res(Res.string.snapshot_amount_overflow)
+    SnapshotInvalidReason.INVALID_SCHEDULED_COUNT -> UiText.res(Res.string.snapshot_invalid_scheduled_count)
+    SnapshotInvalidReason.EMPTY_ENTRY -> UiText.res(Res.string.snapshot_empty_entry)
 }
 
 sealed interface SnapshotValidationResult {
     data class Valid(val snapshot: BackupSnapshot) : SnapshotValidationResult
 
     data class Invalid(val reason: SnapshotInvalidReason, val detail: String) : SnapshotValidationResult {
-        fun userMessage(): String = reason.userMessage()
+        fun userMessage(): UiText = reason.userMessage()
     }
 }
 

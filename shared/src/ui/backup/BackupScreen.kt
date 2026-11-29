@@ -34,6 +34,53 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.servicecalendar.backup.BackupPhase
 import app.servicecalendar.backup.BackupUiState
 import app.servicecalendar.backup.RestoreReport
+import app.servicecalendar.resources.Res
+import app.servicecalendar.resources.backup_account_label
+import app.servicecalendar.resources.backup_back_up_now
+import app.servicecalendar.resources.backup_choice_postponed
+import app.servicecalendar.resources.backup_choice_text
+import app.servicecalendar.resources.backup_choice_title
+import app.servicecalendar.resources.backup_connect
+import app.servicecalendar.resources.backup_decide_later
+import app.servicecalendar.resources.backup_disconnect
+import app.servicecalendar.resources.backup_disconnect_confirm
+import app.servicecalendar.resources.backup_disconnect_text
+import app.servicecalendar.resources.backup_disconnect_title
+import app.servicecalendar.resources.backup_last_backup_label
+import app.servicecalendar.resources.backup_not_connected
+import app.servicecalendar.resources.backup_not_connected_hint
+import app.servicecalendar.resources.backup_notice_replace_unavailable
+import app.servicecalendar.resources.backup_notice_restored
+import app.servicecalendar.resources.backup_notice_saved
+import app.servicecalendar.resources.backup_notice_stale
+import app.servicecalendar.resources.backup_operation_checking
+import app.servicecalendar.resources.backup_replace_confirm
+import app.servicecalendar.resources.backup_replace_copy
+import app.servicecalendar.resources.backup_replace_text
+import app.servicecalendar.resources.backup_replace_title
+import app.servicecalendar.resources.backup_restore_access
+import app.servicecalendar.resources.backup_restore_confirm
+import app.servicecalendar.resources.backup_restore_copy
+import app.servicecalendar.resources.backup_restore_currency_differs
+import app.servicecalendar.resources.backup_restore_same
+import app.servicecalendar.resources.backup_restore_title
+import app.servicecalendar.resources.backup_restore_warning
+import app.servicecalendar.resources.backup_restoring_hint
+import app.servicecalendar.resources.backup_retry
+import app.servicecalendar.resources.backup_retry_restore
+import app.servicecalendar.resources.backup_retry_search
+import app.servicecalendar.resources.backup_status_active
+import app.servicecalendar.resources.backup_status_active_hint
+import app.servicecalendar.resources.backup_status_search
+import app.servicecalendar.resources.backup_status_search_failed
+import app.servicecalendar.resources.backup_status_search_failed_hint
+import app.servicecalendar.resources.backup_status_search_hint
+import app.servicecalendar.resources.backup_unavailable
+import app.servicecalendar.resources.backup_unavailable_hint
+import app.servicecalendar.resources.common_cancel
+import app.servicecalendar.resources.common_close
+import app.servicecalendar.ui.asString
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun BackupScreen() {
@@ -121,9 +168,9 @@ fun BackupContent(
 @Composable
 private fun Unavailable() {
     Card {
-        Text(BackupStrings.UNAVAILABLE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(Res.string.backup_unavailable), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            BackupStrings.UNAVAILABLE_HINT,
+            stringResource(Res.string.backup_unavailable_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -148,51 +195,51 @@ private fun Body(
     ProgressCard(state)
     state.notice?.let { Notice(it, onDismissNotice) }
     state.errorText?.let { text ->
-        ErrorBanner(text, retry = state.retry, enabled = idle, onRetry = onRetry)
+        ErrorBanner(text.asString(), retry = state.retry, enabled = idle, onRetry = onRetry)
     }
 
     if (backup.phase == BackupPhase.NOT_CONNECTED) {
         Card {
-            Text(BackupStrings.NOT_CONNECTED, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(Res.string.backup_not_connected), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                BackupStrings.NOT_CONNECTED_HINT,
+                stringResource(Res.string.backup_not_connected_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = onConnect, enabled = idle, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(BackupStrings.CONNECT)
+                Text(stringResource(Res.string.backup_connect))
             }
         }
         return
     }
 
     Card {
-        Text(BackupStrings.ACCOUNT_LABEL, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(Res.string.backup_account_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(backup.accountLabel.orEmpty(), style = MaterialTheme.typography.titleMedium)
         StatusBlock(backup)
         state.searchRetry?.let { retry ->
             OutlinedButton(onClick = { onRetry(retry) }, enabled = idle, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(BackupStrings.RETRY_SEARCH)
+                Text(stringResource(Res.string.backup_retry_search))
             }
         }
-        Text(BackupStrings.LAST_BACKUP_LABEL, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(BackupStrings.lastBackupText(backup.lastSuccessfulBackupAt), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(Res.string.backup_last_backup_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(lastBackupText(backup.lastSuccessfulBackupAt).asString(), style = MaterialTheme.typography.bodyLarge)
         if (backup.phase == BackupPhase.ACTIVE) {
             Button(onClick = onBackUpNow, enabled = idle, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(BackupStrings.BACK_UP_NOW)
+                Text(stringResource(Res.string.backup_back_up_now))
             }
         }
         OutlinedButton(onClick = onDisconnect, enabled = idle, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(BackupStrings.DISCONNECT)
+            Text(stringResource(Res.string.backup_disconnect))
         }
     }
 
     if (backup.phase == BackupPhase.AWAITING_CHOICE) {
         Card {
-            Text(BackupStrings.CHOICE_TITLE, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(BackupStrings.CHOICE_TEXT, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.backup_choice_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(Res.string.backup_choice_text), style = MaterialTheme.typography.bodyMedium)
             if (backup.choicePostponed) {
-                Text(BackupStrings.CHOICE_POSTPONED, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.backup_choice_postponed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             ChoiceButtons(
                 enabled = idle,
@@ -208,11 +255,12 @@ private fun Body(
 @Composable
 private fun StatusBlock(backup: BackupUiState) {
     val (title, hint) = when (backup.phase) {
-        BackupPhase.ACTIVE -> BackupStrings.STATUS_ACTIVE to BackupStrings.STATUS_ACTIVE_HINT
-        BackupPhase.SEARCH_REQUIRED -> BackupStrings.STATUS_SEARCH to BackupStrings.STATUS_SEARCH_HINT
-        BackupPhase.SEARCH_FAILED -> BackupStrings.STATUS_SEARCH_FAILED to BackupStrings.STATUS_SEARCH_FAILED_HINT
-        BackupPhase.AWAITING_CHOICE -> BackupStrings.CHOICE_TITLE to BackupStrings.CHOICE_TEXT
-        BackupPhase.NOT_CONNECTED -> BackupStrings.NOT_CONNECTED to ""
+        BackupPhase.ACTIVE -> stringResource(Res.string.backup_status_active) to stringResource(Res.string.backup_status_active_hint)
+        BackupPhase.SEARCH_REQUIRED -> stringResource(Res.string.backup_status_search) to stringResource(Res.string.backup_status_search_hint)
+        BackupPhase.SEARCH_FAILED ->
+            stringResource(Res.string.backup_status_search_failed) to stringResource(Res.string.backup_status_search_failed_hint)
+        BackupPhase.AWAITING_CHOICE -> stringResource(Res.string.backup_choice_title) to stringResource(Res.string.backup_choice_text)
+        BackupPhase.NOT_CONNECTED -> stringResource(Res.string.backup_not_connected) to ""
     }
     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
     if (hint.isNotEmpty() && backup.phase != BackupPhase.AWAITING_CHOICE) {
@@ -229,14 +277,14 @@ private fun ChoiceButtons(
     onPostpone: () -> Unit,
 ) {
     Button(onClick = onRestore, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Text(BackupStrings.RESTORE_COPY)
+        Text(stringResource(Res.string.backup_restore_copy))
     }
     OutlinedButton(onClick = onReplace, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Text(BackupStrings.REPLACE_COPY, textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.backup_replace_copy), textAlign = TextAlign.Center)
     }
     if (showPostpone) {
         TextButton(onClick = onPostpone, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(BackupStrings.DECIDE_LATER)
+            Text(stringResource(Res.string.backup_decide_later))
         }
     }
 }
@@ -250,12 +298,12 @@ private fun ProgressCard(state: BackupScreenState) {
             CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
             Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(
-                    text = operation?.let(BackupStrings::operationText) ?: BackupStrings.CHECKING,
+                    text = operation?.let { backupOperationText(it).asString() } ?: stringResource(Res.string.backup_operation_checking),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 if (state.restoring) {
-                    Text(BackupStrings.RESTORING_HINT, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(Res.string.backup_restoring_hint), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -265,10 +313,10 @@ private fun ProgressCard(state: BackupScreenState) {
 @Composable
 private fun Notice(notice: BackupNotice, onDismiss: () -> Unit) {
     val text = when (notice) {
-        BackupNotice.Restored -> BackupStrings.NOTICE_RESTORED
-        BackupNotice.RestoreStale -> BackupStrings.NOTICE_STALE
-        BackupNotice.ReplaceUnavailable -> BackupStrings.NOTICE_REPLACE_UNAVAILABLE
-        BackupNotice.BackupSaved -> BackupStrings.NOTICE_BACKUP_SAVED
+        BackupNotice.Restored -> stringResource(Res.string.backup_notice_restored)
+        BackupNotice.RestoreStale -> stringResource(Res.string.backup_notice_stale)
+        BackupNotice.ReplaceUnavailable -> stringResource(Res.string.backup_notice_replace_unavailable)
+        BackupNotice.BackupSaved -> stringResource(Res.string.backup_notice_saved)
     }
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -282,7 +330,7 @@ private fun Notice(notice: BackupNotice, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )
-            TextButton(onClick = onDismiss) { Text(BackupStrings.DISMISS) }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_close)) }
         }
     }
 }
@@ -303,9 +351,9 @@ private fun ErrorBanner(message: String, retry: BackupRetry?, enabled: Boolean, 
             )
             if (retry != null) {
                 val label = when (retry) {
-                    BackupRetry.Reconnect -> BackupStrings.RESTORE_ACCESS
-                    BackupRetry.PrepareRestore -> BackupStrings.RETRY_RESTORE
-                    BackupRetry.Sync -> BackupStrings.RETRY
+                    BackupRetry.Reconnect -> stringResource(Res.string.backup_restore_access)
+                    BackupRetry.PrepareRestore -> stringResource(Res.string.backup_retry_restore)
+                    BackupRetry.Sync -> stringResource(Res.string.backup_retry)
                 }
                 Button(onClick = { onRetry(retry) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
             }
@@ -329,13 +377,13 @@ private fun Card(content: @Composable () -> Unit) {
 private fun ChoiceDialog(onRestore: () -> Unit, onReplace: () -> Unit, onPostpone: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(BackupStrings.CHOICE_TITLE) },
-        text = { Text(BackupStrings.CHOICE_TEXT) },
+        title = { Text(stringResource(Res.string.backup_choice_title)) },
+        text = { Text(stringResource(Res.string.backup_choice_text)) },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = onRestore) { Text(BackupStrings.RESTORE_COPY) }
-                TextButton(onClick = onReplace) { Text(BackupStrings.REPLACE_COPY) }
-                TextButton(onClick = onPostpone) { Text(BackupStrings.DECIDE_LATER) }
+                TextButton(onClick = onRestore) { Text(stringResource(Res.string.backup_restore_copy)) }
+                TextButton(onClick = onReplace) { Text(stringResource(Res.string.backup_replace_copy)) }
+                TextButton(onClick = onPostpone) { Text(stringResource(Res.string.backup_decide_later)) }
             }
         },
     )
@@ -345,14 +393,14 @@ private fun ChoiceDialog(onRestore: () -> Unit, onReplace: () -> Unit, onPostpon
 private fun ReplaceDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(BackupStrings.REPLACE_TITLE) },
-        text = { Text(BackupStrings.REPLACE_TEXT) },
+        title = { Text(stringResource(Res.string.backup_replace_title)) },
+        text = { Text(stringResource(Res.string.backup_replace_text)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(BackupStrings.REPLACE_CONFIRM, color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.backup_replace_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text(BackupStrings.CANCEL) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }
 
@@ -360,10 +408,10 @@ private fun ReplaceDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
 private fun DisconnectDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(BackupStrings.DISCONNECT_TITLE) },
-        text = { Text(BackupStrings.DISCONNECT_TEXT) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(BackupStrings.DISCONNECT_CONFIRM) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(BackupStrings.CANCEL) } },
+        title = { Text(stringResource(Res.string.backup_disconnect_title)) },
+        text = { Text(stringResource(Res.string.backup_disconnect_text)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(Res.string.backup_disconnect_confirm)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }
 
@@ -371,22 +419,22 @@ private fun DisconnectDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
 private fun RestoreDialog(report: RestoreReport, onConfirm: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(BackupStrings.RESTORE_TITLE) },
+        title = { Text(stringResource(Res.string.backup_restore_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(BackupStrings.copyCreatedLine(report.createdAt))
-                Text(BackupStrings.restoreCopyLine(report))
-                Text(BackupStrings.restoreLocalLine(report))
-                Text(BackupStrings.RESTORE_WARNING, fontWeight = FontWeight.Bold)
-                if (!report.differsFromLocal) Text(BackupStrings.RESTORE_SAME)
-                if (report.currencyCode != report.localCurrencyCode) Text(BackupStrings.RESTORE_CURRENCY_DIFFERS)
+                Text(copyCreatedLine(report.createdAt).asString())
+                Text(restoreCopyLine(report).asString())
+                Text(restoreLocalLine(report).asString())
+                Text(stringResource(Res.string.backup_restore_warning), fontWeight = FontWeight.Bold)
+                if (!report.differsFromLocal) Text(stringResource(Res.string.backup_restore_same))
+                if (report.currencyCode != report.localCurrencyCode) Text(stringResource(Res.string.backup_restore_currency_differs))
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(BackupStrings.RESTORE_CONFIRM, color = MaterialTheme.colorScheme.error)
+                Text(stringResource(Res.string.backup_restore_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text(BackupStrings.CANCEL) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) } },
     )
 }

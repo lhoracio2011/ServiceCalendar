@@ -48,12 +48,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.servicecalendar.data.DayEntryEditorRow
 import app.servicecalendar.money.MinorAmount
+import app.servicecalendar.resources.*
 import app.servicecalendar.money.formatAmount
 import app.servicecalendar.money.formatPercent
+import app.servicecalendar.ui.asString
+import app.servicecalendar.ui.UiText
+import app.servicecalendar.ui.calendar.dayHeading
 import app.servicecalendar.ui.catalog.CatalogHeader
 import app.servicecalendar.ui.catalog.CenteredText
 import app.servicecalendar.ui.catalog.ColorSwatch
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DayEntryScreen(date: LocalDate, placeId: Long, onClose: () -> Unit) {
@@ -70,9 +75,9 @@ fun DayEntryScreen(date: LocalDate, placeId: Long, onClose: () -> Unit) {
     if (viewModel.restoredNotice) {
         AlertDialog(
             onDismissRequest = viewModel::dismissRestoredNotice,
-            title = { Text(EntryStrings.RESTORED_TITLE) },
-            text = { Text(EntryStrings.RESTORED_TEXT) },
-            confirmButton = { TextButton(onClick = viewModel::dismissRestoredNotice) { Text(EntryStrings.RESTORED_OK) } },
+            title = { Text(stringResource(Res.string.common_data_restored_title)) },
+            text = { Text(stringResource(Res.string.entry_restored_text)) },
+            confirmButton = { TextButton(onClick = viewModel::dismissRestoredNotice) { Text(stringResource(Res.string.common_ok)) } },
         )
     }
 
@@ -80,20 +85,20 @@ fun DayEntryScreen(date: LocalDate, placeId: Long, onClose: () -> Unit) {
     if (state == null) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             CatalogHeader(
-                title = formatEntryDate(date),
+                title = dayHeading(date),
                 navigation = { BackButton(onClose) },
             )
             val error = viewModel.loadError
             if (error == null) {
-                CenteredText(EntryStrings.LOADING)
+                CenteredText(stringResource(Res.string.common_loading))
             } else {
                 Column(
                     Modifier.fillMaxSize().padding(32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(error, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                    OutlinedButton(onClick = viewModel::reload) { Text(EntryStrings.RETRY) }
+                    Text(error.asString(), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                    OutlinedButton(onClick = viewModel::reload) { Text(stringResource(Res.string.entry_retry)) }
                 }
             }
         }
@@ -129,6 +134,8 @@ fun DayEntryContent(
 
     val placeTotal = state.placeTotal
     val dayTotal = state.dayTotal
+    val cancelLabel = stringResource(Res.string.common_cancel)
+    val saveLabel = stringResource(Res.string.common_save)
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         CatalogHeader(
@@ -137,7 +144,7 @@ fun DayEntryContent(
             actions = { ColorSwatch(state.place.color, size = 28.dp, modifier = Modifier.padding(end = 8.dp)) },
         )
         Text(
-            formatEntryDate(state.date),
+            dayHeading(state.date),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
                 .semantics { heading() },
@@ -152,7 +159,7 @@ fun DayEntryContent(
         ) {
             if (state.rows.isEmpty()) {
                 Text(
-                    EntryStrings.EDITOR_NO_PROCEDURES,
+                    stringResource(Res.string.entry_no_procedures),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 16.dp),
@@ -179,18 +186,18 @@ fun DayEntryContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TotalLine(
-                    label = EntryStrings.PLACE_TOTAL,
+                    label = stringResource(Res.string.entry_place_total),
                     total = placeTotal,
-                    description = EntryStrings.placeTotalDescription(state.place.name, totalText(placeTotal)),
+                    description = stringResource(Res.string.entry_place_total_description, state.place.name, totalText(placeTotal)),
                     emphasized = false,
                 )
                 TotalLine(
-                    label = EntryStrings.DAY_TOTAL,
+                    label = stringResource(Res.string.entry_day_total),
                     total = dayTotal,
-                    description = EntryStrings.dayTotalDescription(totalText(dayTotal)),
+                    description = stringResource(Res.string.entry_day_total_description, totalText(dayTotal)),
                     emphasized = true,
                 )
-                (state.totalsError ?: state.generalError)?.let {
+                (state.totalsError ?: state.generalError)?.asString()?.let {
                     Text(
                         it,
                         color = MaterialTheme.colorScheme.error,
@@ -202,13 +209,13 @@ fun DayEntryContent(
                     OutlinedButton(
                         onClick = requestClose,
                         enabled = !saving,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = EntryStrings.CANCEL },
-                    ) { Text(EntryStrings.CANCEL) }
+                        modifier = Modifier.weight(1f).semantics { contentDescription = cancelLabel },
+                    ) { Text(cancelLabel) }
                     Button(
                         onClick = onSave,
                         enabled = !saving && !staleData && !blocked && state.isValid && state.rows.isNotEmpty(),
-                        modifier = Modifier.weight(1f).semantics { contentDescription = EntryStrings.SAVE },
-                    ) { Text(EntryStrings.SAVE) }
+                        modifier = Modifier.weight(1f).semantics { contentDescription = saveLabel },
+                    ) { Text(saveLabel) }
                 }
             }
         }
@@ -217,25 +224,25 @@ fun DayEntryContent(
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
-            title = { Text(EntryStrings.DISCARD_TITLE) },
-            text = { Text(EntryStrings.DISCARD_TEXT) },
+            title = { Text(stringResource(Res.string.entry_discard_title)) },
+            text = { Text(stringResource(Res.string.entry_discard_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDiscard = false
                     onClose()
-                }) { Text(EntryStrings.DISCARD_CONFIRM, color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.entry_discard_confirm), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(EntryStrings.DISCARD_KEEP_EDITING) } },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(Res.string.entry_discard_keep_editing)) } },
         )
     }
 
     if (staleData) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(EntryStrings.STALE_TITLE) },
-            text = { Text(EntryStrings.STALE_TEXT) },
-            confirmButton = { TextButton(onClick = onReload) { Text(EntryStrings.STALE_RELOAD) } },
-            dismissButton = { TextButton(onClick = onClose) { Text(EntryStrings.CLOSE) } },
+            title = { Text(stringResource(Res.string.common_data_changed_title)) },
+            text = { Text(stringResource(Res.string.entry_stale_text)) },
+            confirmButton = { TextButton(onClick = onReload) { Text(stringResource(Res.string.common_reload)) } },
+            dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.common_close)) } },
         )
     }
 }
@@ -244,7 +251,9 @@ fun DayEntryContent(
 private fun ScheduledSection(state: DayEntryEditorState, enabled: Boolean) {
     val completed = state.completed.toString()
     val percent = formatPercent(state.percent)
-    val problem = state.scheduledError
+    val problem = state.scheduledError?.asString()
+    val scheduledDescription = stringResource(Res.string.entry_scheduled_description)
+    val summaryDescription = stringResource(Res.string.entry_summary_description, completed, percent)
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -252,12 +261,12 @@ private fun ScheduledSection(state: DayEntryEditorState, enabled: Boolean) {
                 onValueChange = state::updateScheduled,
                 enabled = enabled,
                 singleLine = true,
-                label = { Text(EntryStrings.SCHEDULED_LABEL) },
+                label = { Text(stringResource(Res.string.entry_scheduled_label)) },
                 isError = problem != null,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 modifier = Modifier.weight(1f).semantics {
-                    contentDescription = EntryStrings.scheduledDescription()
+                    contentDescription = scheduledDescription
                     problem?.let { error(it) }
                 },
             )
@@ -265,12 +274,12 @@ private fun ScheduledSection(state: DayEntryEditorState, enabled: Boolean) {
             Column(
                 horizontalAlignment = Alignment.End,
                 modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = EntryStrings.summaryDescription(completed, percent)
+                    contentDescription = summaryDescription
                 },
             ) {
-                Text("${EntryStrings.COMPLETED_LABEL}: $completed", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.entry_completed_line, completed), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${EntryStrings.PERCENT_LABEL}: $percent",
+                    stringResource(Res.string.entry_percent_line, percent),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -292,7 +301,7 @@ private fun ScheduledSection(state: DayEntryEditorState, enabled: Boolean) {
 private fun RestoringBanner() {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
         Text(
-            EntryStrings.RESTORING,
+            stringResource(Res.string.common_restoring_editing_locked),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -301,12 +310,15 @@ private fun RestoringBanner() {
     }
 }
 
-private fun totalText(total: MinorAmount?): String = total?.let { formatAmount(it) } ?: EntryStrings.TOTAL_UNAVAILABLE
+@Composable
+private fun totalText(total: MinorAmount?): String =
+    total?.let { formatAmount(it) } ?: stringResource(Res.string.entry_total_unavailable)
 
 @Composable
 private fun BackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = EntryStrings.CANCEL }) {
-        Text(EntryStrings.BACK, style = MaterialTheme.typography.titleLarge)
+    val cancelLabel = stringResource(Res.string.common_cancel)
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = cancelLabel }) {
+        Text(stringResource(Res.string.common_back_arrow), style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -326,7 +338,7 @@ private fun TotalLine(label: String, total: MinorAmount?, description: String, e
 private fun EntryRow(
     row: DayEntryEditorRow,
     quantityText: String,
-    errorText: String?,
+    errorText: UiText?,
     lineTotal: MinorAmount?,
     imeAction: ImeAction,
     enabled: Boolean,
@@ -334,13 +346,20 @@ private fun EntryRow(
 ) {
     val priceText = formatAmount(row.price)
     val totalText = totalText(lineTotal)
+    val errorString = errorText?.asString()
+    val priceDescription = if (row.procedureArchived) {
+        stringResource(Res.string.entry_price_description_archived, row.procedureName, priceText)
+    } else {
+        stringResource(Res.string.entry_price_description, row.procedureName, priceText)
+    }
+    val quantityDescription = stringResource(Res.string.entry_quantity_description, row.procedureName)
+    val lineTotalDescription = stringResource(Res.string.entry_line_total_description, row.procedureName, totalText)
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(
                 Modifier.weight(1f).padding(top = 8.dp)
                     .clearAndSetSemantics {
-                        contentDescription = EntryStrings.priceDescription(row.procedureName, priceText) +
-                            if (row.procedureArchived) ", ${EntryStrings.ARCHIVED_PROCEDURE}" else ""
+                        contentDescription = priceDescription
                     },
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -352,7 +371,7 @@ private fun EntryRow(
                 )
                 if (row.procedureArchived) {
                     Text(
-                        EntryStrings.ARCHIVED_PROCEDURE,
+                        stringResource(Res.string.entry_archived_procedure),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -364,13 +383,13 @@ private fun EntryRow(
                 onValueChange = onQuantityChange,
                 enabled = enabled,
                 singleLine = true,
-                placeholder = { Text(EntryStrings.QUANTITY_PLACEHOLDER) },
-                isError = errorText != null,
+                placeholder = { Text(stringResource(Res.string.entry_quantity_placeholder)) },
+                isError = errorString != null,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.End),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
                 modifier = Modifier.width(88.dp).semantics {
-                    contentDescription = EntryStrings.quantityDescription(row.procedureName)
-                    errorText?.let { error(it) }
+                    contentDescription = quantityDescription
+                    errorString?.let { error(it) }
                 },
             )
             Text(
@@ -378,12 +397,12 @@ private fun EntryRow(
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(88.dp).padding(start = 8.dp, top = 16.dp)
-                    .clearAndSetSemantics { contentDescription = EntryStrings.lineTotalDescription(row.procedureName, totalText) },
+                    .clearAndSetSemantics { contentDescription = lineTotalDescription },
             )
         }
-        if (errorText != null) {
+        if (errorString != null) {
             Text(
-                errorText,
+                errorString,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp),

@@ -18,7 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.servicecalendar.resources.Res
+import app.servicecalendar.resources.shell_tab_calendar
+import app.servicecalendar.resources.shell_tab_settings
 import app.servicecalendar.ui.settings.SettingsScreen
+import app.servicecalendar.ui.settings.settingsPageTitle
+import org.jetbrains.compose.resources.stringResource
 import app.servicecalendar.ui.settings.ShellHeader
 import app.servicecalendar.ui.theme.AppIcons
 import androidx.compose.foundation.layout.Column
@@ -107,7 +112,7 @@ fun AppShell() {
                     if (page == null) {
                         SettingsScreen(onOpen = { navigate(nav.openPage(it)) })
                     } else {
-                        SettingsSubPage(title = ShellStrings.title(page), onBack = { navigate(nav.back() ?: nav) }) {
+                        SettingsSubPage(title = settingsPageTitle(page), onBack = { navigate(nav.back() ?: nav) }) {
                             when (page) {
                                 SettingsPage.Reports -> ReportScreen()
                                 SettingsPage.Places -> PlacesScreen(
@@ -152,8 +157,8 @@ private fun ShellBottomBar(selected: ShellTab, onSelect: (ShellTab) -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BarItem(AppIcons.CalendarMonth, ShellStrings.TAB_CALENDAR, selected == ShellTab.Calendar) { onSelect(ShellTab.Calendar) }
-            BarItem(AppIcons.Settings, ShellStrings.TAB_SETTINGS, selected == ShellTab.Settings) { onSelect(ShellTab.Settings) }
+            BarItem(AppIcons.CalendarMonth, stringResource(Res.string.shell_tab_calendar), selected == ShellTab.Calendar) { onSelect(ShellTab.Calendar) }
+            BarItem(AppIcons.Settings, stringResource(Res.string.shell_tab_settings), selected == ShellTab.Settings) { onSelect(ShellTab.Settings) }
         }
     }
 }

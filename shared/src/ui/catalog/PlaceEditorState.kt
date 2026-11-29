@@ -1,5 +1,7 @@
 package app.servicecalendar.ui.catalog
 
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,19 +47,19 @@ class PlaceEditorState private constructor(
     var catalog: List<Procedure> by mutableStateOf(emptyList())
         private set
 
-    var nameError: String? by mutableStateOf(null)
+    var nameError: UiText? by mutableStateOf(null)
         private set
-    var addressError: String? by mutableStateOf(null)
+    var addressError: UiText? by mutableStateOf(null)
         private set
-    var colorError: String? by mutableStateOf(null)
+    var colorError: UiText? by mutableStateOf(null)
         private set
 
-    var generalError: String? by mutableStateOf(null)
+    var generalError: UiText? by mutableStateOf(null)
         private set
 
     private var selectedIds: Set<Long> by mutableStateOf(selected)
     private val priceTexts = mutableStateMapOf<Long, String>().apply { putAll(prices) }
-    private val rateErrors = mutableStateMapOf<Long, String>()
+    private val rateErrors = mutableStateMapOf<Long, UiText>()
 
     val isNew: Boolean get() = placeId == null
 
@@ -65,7 +67,7 @@ class PlaceEditorState private constructor(
 
     fun priceText(procedureId: Long): String = priceTexts[procedureId].orEmpty()
 
-    fun rateError(procedureId: Long): String? = rateErrors[procedureId]
+    fun rateError(procedureId: Long): UiText? = rateErrors[procedureId]
 
     fun updateCatalog(procedures: List<Procedure>) {
         catalog = procedures
@@ -98,7 +100,7 @@ class PlaceEditorState private constructor(
 
     fun toDraft(): PlaceDraft? {
         clearErrors()
-        if (name.isBlank()) nameError = CatalogStrings.ERROR_NAME_REQUIRED
+        if (name.isBlank()) nameError = UiText.res(Res.string.catalog_error_name_required)
 
         val rates = LinkedHashMap<Long, Long>()
         for (procedure in catalog) {
@@ -107,7 +109,7 @@ class PlaceEditorState private constructor(
             val amount = if (text.isBlank()) null else parseAmount(text)
             if (amount == null) {
                 rateErrors[procedure.id] =
-                    if (text.isBlank()) CatalogStrings.ERROR_PRICE_REQUIRED else CatalogStrings.priceInvalid()
+                    if (text.isBlank()) UiText.res(Res.string.catalog_error_price_required) else priceInvalidText()
             } else {
                 rates[procedure.id] = amount.minor
             }
@@ -135,15 +137,15 @@ class PlaceEditorState private constructor(
         val rateId = if (field.startsWith(RATE_PREFIX)) field.removePrefix(RATE_PREFIX).toLongOrNull() else null
         when {
             field == "name" ->
-                nameError = if (error.reason == nameTooLongReason()) CatalogStrings.nameTooLong() else CatalogStrings.ERROR_NAME_REQUIRED
-            field == "address" && error.reason == addressTooLongReason() -> addressError = CatalogStrings.addressTooLong()
-            field == "color" -> colorError = CatalogStrings.ERROR_COLOR_INVALID
-            rateId != null -> rateErrors[rateId] = CatalogStrings.priceInvalid()
-            else -> generalError = error.reason.replaceFirstChar { it.uppercase() } + "."
+                nameError = if (error.reason == nameTooLongReason()) nameTooLongText() else UiText.res(Res.string.catalog_error_name_required)
+            field == "address" && error.reason == addressTooLongReason() -> addressError = addressTooLongText()
+            field == "color" -> colorError = UiText.res(Res.string.catalog_error_color_invalid)
+            rateId != null -> rateErrors[rateId] = priceInvalidText()
+            else -> generalError = UiText.Raw(error.reason.replaceFirstChar { it.uppercase() } + ".")
         }
     }
 
-    fun showGeneralError(message: String) {
+    fun showGeneralError(message: UiText) {
         generalError = message
     }
 
@@ -201,7 +203,7 @@ internal class PlaceEditorModel(
     var state: PlaceEditorState? by mutableStateOf(null)
         private set
 
-    var loadError: String? by mutableStateOf(null)
+    var loadError: UiText? by mutableStateOf(null)
         private set
 
     var saving: Boolean by mutableStateOf(false)
@@ -331,7 +333,7 @@ internal class PlaceEditorModel(
         }
         if (loaded == null) {
             if (afterRestore) restoredNotice = false
-            loadError = if (afterRestore) CatalogStrings.PLACE_GONE_AFTER_RESTORE else CatalogStrings.PLACE_NOT_FOUND
+            loadError = if (afterRestore) UiText.res(Res.string.catalog_place_gone_after_restore) else UiText.res(Res.string.common_place_not_found)
             return
         }
         loaded.updateCatalog(snapshot.procedures)

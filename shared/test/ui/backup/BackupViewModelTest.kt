@@ -10,6 +10,11 @@ import app.servicecalendar.backup.BackupUiState
 import app.servicecalendar.backup.DatasetCounts
 import app.servicecalendar.backup.ReplaceConfirmation
 import app.servicecalendar.backup.RestoreReport
+import app.servicecalendar.resources.Res
+import app.servicecalendar.resources.backup_copy_created_line
+import app.servicecalendar.resources.snapshot_too_large
+import app.servicecalendar.ui.UiText
+import app.servicecalendar.ui.key
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -296,23 +301,48 @@ class BackupViewModelTest {
     fun `last backup text uses the local time zone and a placeholder when absent`() {
         val at = Instant.parse("2026-11-10T12:05:00Z")
         val day = localMediumDate(LocalDate(2026, 11, 10))
-        assertEquals("$day, 12:05", BackupStrings.lastBackupText(at, TimeZone.UTC))
-        assertEquals("$day, 14:05", BackupStrings.lastBackupText(at, TimeZone.of("Europe/Kyiv")))
-        assertEquals(BackupStrings.NO_BACKUP_YET, BackupStrings.lastBackupText(null))
-        assertEquals("not a time", BackupStrings.copyCreatedText("not a time"))
+        assertEquals("$day, 12:05", dateTimeText(at, TimeZone.UTC))
+        assertEquals(UiText.Raw("$day, 12:05"), lastBackupText(at, TimeZone.UTC))
+        assertEquals(UiText.Raw("$day, 14:05"), lastBackupText(at, TimeZone.of("Europe/Kyiv")))
+        assertEquals("backup_no_backup_yet", lastBackupText(null).key)
+        assertEquals("not a time", copyCreatedText("not a time"))
+        assertEquals(
+            UiText.res(Res.string.backup_copy_created_line, "$day, 12:05").key,
+            copyCreatedLine("2026-11-10T12:05:00Z", TimeZone.UTC).key,
+        )
+        assertEquals(listOf("$day, 12:05"), (copyCreatedLine("2026-11-10T12:05:00Z", TimeZone.UTC) as UiText.Res).args)
+    }
+
+    @Test
+    fun `counts are plural texts with the counts as quantities`() {
+        assertEquals(
+            listOf(
+                "backup_count_procedures_one" to 1,
+                "backup_count_places_other" to 3,
+                "backup_count_prices_other" to 0,
+                "backup_count_day_entries_other" to 11,
+                "backup_count_procedure_lines_other" to 2,
+            ),
+            countParts(countsText(report.local)),
+        )
+        assertEquals("backup_counts", countsText(report.local).key)
     }
 
     @Test
     fun `counts use English singular and plural forms`() {
-        assertEquals("1 procedure", BackupStrings.plural(1, "procedure", "procedures"))
-        assertEquals("0 procedures", BackupStrings.plural(0, "procedure", "procedures"))
-        assertEquals("2 procedures", BackupStrings.plural(2, "procedure", "procedures"))
-        assertEquals("11 procedures", BackupStrings.plural(11, "procedure", "procedures"))
-        assertEquals(
-            "1 procedure, 3 places, 0 prices, 11 day entries, 2 procedure lines",
-            BackupStrings.countsText(report.local),
-        )
+        val names = listOf("procedures", "places", "prices", "day_entries", "procedure_lines")
+        for (count in listOf(0, 1, 2, 11, 21, 101)) {
+            val parts = countParts(countsText(DatasetCounts(count, count, count, count, count)))
+            val expected = if (count == 1) "one" else "other"
+            assertEquals(names.map { "backup_count_${it}_$expected" to count }, parts, "count $count")
+        }
     }
+
+    private fun countParts(text: UiText): List<Pair<String?, Int>> =
+        (text as UiText.Res).args.map { part ->
+            val plural = part as UiText.Plural
+            plural.key to plural.count
+        }
 
     @Test
     fun `a found copy opens the choice dialog until dismissed or postponed`() = screenTest(awaitingChoice) {
@@ -401,13 +431,27 @@ class BackupViewModelTest {
         val warning = until { it.dialog is BackupDialog.ConfirmRestore }
         assertEquals(BackupDialog.ConfirmRestore(report), warning.dialog)
         assertEquals(listOf("prepareRestore"), controller.calls) // the restore has not started yet
+        assertEquals("backup_restore_copy_line", restoreCopyLine(report).key)
         assertEquals(
-            "In the backup: 2 procedures, 2 places, 3 prices, 4 day entries, 5 procedure lines",
-            BackupStrings.restoreCopyLine(report),
+            listOf(
+                "backup_count_procedures_other" to 2,
+                "backup_count_places_other" to 2,
+                "backup_count_prices_other" to 3,
+                "backup_count_day_entries_other" to 4,
+                "backup_count_procedure_lines_other" to 5,
+            ),
+            countParts((restoreCopyLine(report) as UiText.Res).args.single() as UiText),
         )
+        assertEquals("backup_restore_local_line", restoreLocalLine(report).key)
         assertEquals(
-            "Will be replaced on this device: 1 procedure, 3 places, 0 prices, 11 day entries, 2 procedure lines",
-            BackupStrings.restoreLocalLine(report),
+            listOf(
+                "backup_count_procedures_one" to 1,
+                "backup_count_places_other" to 3,
+                "backup_count_prices_other" to 0,
+                "backup_count_day_entries_other" to 11,
+                "backup_count_procedure_lines_other" to 2,
+            ),
+            countParts((restoreLocalLine(report) as UiText.Res).args.single() as UiText),
         )
 
         model.confirmRestore()
@@ -513,8 +557,8 @@ class BackupViewModelTest {
         val failed = until { it.backup.lastError == BackupErrorKind.INVALID_COPY && !it.working }
         assertNull(failed.dialog) // the error is visible and the choice dialog does not cover it
         assertEquals(BackupRetry.PrepareRestore, failed.retry)
-        assertEquals(BackupStrings.errorText(BackupErrorKind.INVALID_COPY), failed.errorText)
-        assertTrue("not restored" in checkNotNull(failed.errorText))
+        assertEquals(backupErrorText(BackupErrorKind.INVALID_COPY), failed.errorText)
+        assertEquals("backup_error_invalid_restore", failed.errorText?.key)
 
         controller.prepareOutcome = BackupOutcome.Completed
         controller.prepared = report
@@ -527,20 +571,23 @@ class BackupViewModelTest {
         val restore = BackupScreenState(true, BackupUiState(phase = BackupPhase.AWAITING_CHOICE, lastError = BackupErrorKind.INVALID_COPY))
         val upload = BackupScreenState(true, BackupUiState(phase = BackupPhase.ACTIVE, lastError = BackupErrorKind.INVALID_COPY))
 
-        assertEquals(BackupStrings.INVALID_RESTORE, restore.errorText)
-        assertEquals(BackupStrings.INVALID_UPLOAD, upload.errorText)
-        assertTrue("not restored" !in checkNotNull(upload.errorText) && "not saved" in checkNotNull(upload.errorText))
+        assertEquals("backup_error_invalid_restore", restore.errorText?.key)
+        assertEquals("backup_error_invalid_upload", upload.errorText?.key)
+
+        val detail = UiText.res(Res.string.snapshot_too_large)
+        assertEquals("backup_error_invalid_restore_detail", backupErrorText(BackupErrorKind.INVALID_COPY, detail).key)
+        assertEquals(listOf<Any>(detail), (backupErrorText(BackupErrorKind.INVALID_COPY, detail) as UiText.Res).args)
+        assertEquals("backup_error_invalid_upload", backupErrorText(BackupErrorKind.INVALID_COPY, detail, uploading = true).key)
     }
 
     @Test
     fun `back up now failures name the cause and say the local data is safe`() {
-        assertEquals("Backup saved to Google Drive.", BackupStrings.NOTICE_BACKUP_SAVED)
-        val full = BackupStrings.errorText(BackupErrorKind.STORAGE_FULL)
-        assertTrue("storage is full" in full && "data on the device is safe" in full, full)
-        val denied = BackupStrings.errorText(BackupErrorKind.FORBIDDEN)
-        assertTrue("denied access" in denied && "data on the device is safe" in denied && "storage" !in denied, denied)
-        assertTrue("data on the device is safe" in BackupStrings.errorText(BackupErrorKind.NETWORK))
-        for (kind in BackupErrorKind.entries) assertTrue(BackupStrings.errorText(kind).isNotBlank(), kind.name)
+        assertEquals("backup_error_storage_full", backupErrorText(BackupErrorKind.STORAGE_FULL).key)
+        assertEquals("backup_error_forbidden", backupErrorText(BackupErrorKind.FORBIDDEN).key)
+        assertEquals("backup_error_network", backupErrorText(BackupErrorKind.NETWORK).key)
+        val keys = BackupErrorKind.entries.map { checkNotNull(backupErrorText(it).key) { it.name } }
+        assertTrue(keys.all { it.startsWith("backup_error_") }, keys.toString())
+        assertEquals(BackupErrorKind.entries.size, keys.toSet().size)
         assertEquals(BackupRetry.Sync, BackupScreenState(true, BackupUiState(phase = BackupPhase.ACTIVE, lastError = BackupErrorKind.STORAGE_FULL)).retry)
     }
 
@@ -567,7 +614,7 @@ class BackupViewModelTest {
         val controller = checkNotNull(controller)
         val failed = until { it.available }
         assertEquals(BackupRetry.Sync, failed.retry)
-        assertTrue(checkNotNull(failed.errorText).isNotBlank())
+        assertEquals("backup_error_network", failed.errorText?.key)
 
         model.retry(BackupRetry.Sync)
         val state = until { it.backup.lastError == null && !it.working }

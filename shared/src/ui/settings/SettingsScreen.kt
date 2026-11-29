@@ -25,18 +25,30 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.servicecalendar.ui.SettingsPage
-import app.servicecalendar.ui.ShellStrings
+import app.servicecalendar.resources.Res
+import app.servicecalendar.resources.common_back
+import app.servicecalendar.resources.shell_backup_subtitle
+import app.servicecalendar.resources.shell_backup_title
+import app.servicecalendar.resources.shell_places_subtitle
+import app.servicecalendar.resources.shell_places_title
+import app.servicecalendar.resources.shell_procedures_subtitle
+import app.servicecalendar.resources.shell_procedures_title
+import app.servicecalendar.resources.shell_reports_subtitle
+import app.servicecalendar.resources.shell_reports_title
+import app.servicecalendar.resources.shell_settings_title
 import app.servicecalendar.ui.theme.AppIcons
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SettingsScreen(onOpen: (SettingsPage) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize()) {
-        ShellHeader(title = ShellStrings.SETTINGS_TITLE, onBack = null)
+        ShellHeader(title = stringResource(Res.string.shell_settings_title), onBack = null)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             SettingsPage.entries.forEach { page ->
                 SettingsRow(
-                    title = ShellStrings.title(page),
-                    subtitle = ShellStrings.subtitle(page),
+                    title = settingsPageTitle(page),
+                    subtitle = settingsPageSubtitle(page),
                     onClick = { onOpen(page) },
                 )
                 HorizontalDivider()
@@ -44,6 +56,26 @@ internal fun SettingsScreen(onOpen: (SettingsPage) -> Unit, modifier: Modifier =
         }
     }
 }
+
+private fun SettingsPage.titleResource(): StringResource = when (this) {
+    SettingsPage.Reports -> Res.string.shell_reports_title
+    SettingsPage.Places -> Res.string.shell_places_title
+    SettingsPage.Procedures -> Res.string.shell_procedures_title
+    SettingsPage.Backup -> Res.string.shell_backup_title
+}
+
+private fun SettingsPage.subtitleResource(): StringResource = when (this) {
+    SettingsPage.Reports -> Res.string.shell_reports_subtitle
+    SettingsPage.Places -> Res.string.shell_places_subtitle
+    SettingsPage.Procedures -> Res.string.shell_procedures_subtitle
+    SettingsPage.Backup -> Res.string.shell_backup_subtitle
+}
+
+@Composable
+internal fun settingsPageTitle(page: SettingsPage): String = stringResource(page.titleResource())
+
+@Composable
+internal fun settingsPageSubtitle(page: SettingsPage): String = stringResource(page.subtitleResource())
 
 @Composable
 private fun SettingsRow(title: String, subtitle: String, onClick: () -> Unit) {
@@ -90,7 +122,7 @@ internal fun ShellHeader(title: String, onBack: (() -> Unit)?) {
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = AppIcons.ArrowBack,
-                        contentDescription = ShellStrings.BACK,
+                        contentDescription = stringResource(Res.string.common_back),
                         modifier = Modifier.size(24.dp),
                     )
                 }

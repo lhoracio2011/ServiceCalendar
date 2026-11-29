@@ -58,8 +58,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.servicecalendar.AppContainer
 import app.servicecalendar.data.CatalogRepository
 import app.servicecalendar.data.DataStore
+import app.servicecalendar.money.localeDecimalSeparator
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
+import app.servicecalendar.ui.asString
 import app.servicecalendar.ui.theme.PlaceColorPalette
 import kotlin.random.Random
+import org.jetbrains.compose.resources.stringResource
 
 class PlaceEditorViewModel(
     placeId: Long?,
@@ -80,7 +85,7 @@ class PlaceEditorViewModel(
 
     val state: PlaceEditorState? get() = model.state
 
-    val loadError: String? get() = model.loadError
+    val loadError: UiText? get() = model.loadError
 
     val saving: Boolean get() = model.saving
 
@@ -119,9 +124,9 @@ fun PlaceEditorScreen(placeId: Long?, onClose: () -> Unit) {
     if (viewModel.restoredNotice) {
         AlertDialog(
             onDismissRequest = viewModel::dismissRestoredNotice,
-            title = { Text(CatalogStrings.RESTORED_TITLE) },
-            text = { Text(CatalogStrings.PLACE_RESTORED_TEXT) },
-            confirmButton = { TextButton(onClick = viewModel::dismissRestoredNotice) { Text(CatalogStrings.RESTORED_OK) } },
+            title = { Text(stringResource(Res.string.common_data_restored_title)) },
+            text = { Text(stringResource(Res.string.catalog_place_restored_text)) },
+            confirmButton = { TextButton(onClick = viewModel::dismissRestoredNotice) { Text(stringResource(Res.string.common_ok)) } },
         )
     }
 
@@ -129,10 +134,10 @@ fun PlaceEditorScreen(placeId: Long?, onClose: () -> Unit) {
     if (state == null) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             CatalogHeader(
-                title = if (placeId == null) CatalogStrings.PLACE_NEW_TITLE else CatalogStrings.PLACE_EDIT_TITLE,
+                title = stringResource(if (placeId == null) Res.string.catalog_place_new_title else Res.string.catalog_place_edit_title),
                 navigation = { BackButton(onClose) },
             )
-            CenteredText(viewModel.loadError ?: CatalogStrings.LOADING)
+            CenteredText(viewModel.loadError?.asString() ?: stringResource(Res.string.common_loading))
         }
     } else {
         PlaceEditorContent(
@@ -165,19 +170,19 @@ fun PlaceEditorContent(
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         CatalogHeader(
-            title = if (state.isNew) CatalogStrings.PLACE_NEW_TITLE else CatalogStrings.PLACE_EDIT_TITLE,
+            title = stringResource(if (state.isNew) Res.string.catalog_place_new_title else Res.string.catalog_place_edit_title),
             navigation = { BackButton(onClose) },
             actions = {
                 TextButton(
                     onClick = onSave,
                     enabled = editable,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary),
-                ) { Text(CatalogStrings.SAVE) }
+                ) { Text(stringResource(Res.string.common_save)) }
             },
         )
         if (blocked) {
             Text(
-                CatalogStrings.RESTORING,
+                stringResource(Res.string.common_restoring_editing_locked),
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
@@ -192,19 +197,19 @@ fun PlaceEditorContent(
                 value = state.name,
                 onValueChange = state::updateName,
                 enabled = !blocked,
-                label = { Text(CatalogStrings.PLACE_NAME) },
+                label = { Text(stringResource(Res.string.catalog_place_name)) },
                 singleLine = true,
                 isError = state.nameError != null,
-                supportingText = state.nameError?.let { { Text(it) } },
+                supportingText = state.nameError?.let { error -> { Text(error.asString()) } },
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = state.address,
                 onValueChange = state::updateAddress,
                 enabled = !blocked,
-                label = { Text(CatalogStrings.PLACE_ADDRESS) },
+                label = { Text(stringResource(Res.string.catalog_place_address)) },
                 isError = state.addressError != null,
-                supportingText = state.addressError?.let { { Text(it) } },
+                supportingText = state.addressError?.let { error -> { Text(error.asString()) } },
                 minLines = 1,
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth(),
@@ -218,10 +223,10 @@ fun PlaceEditorContent(
                 onPick = { if (!blocked) state.updateColor(it) },
             )
 
-            Text(CatalogStrings.PLACE_PROCEDURES, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.catalog_place_procedures), style = MaterialTheme.typography.titleMedium)
             if (state.catalog.isEmpty()) {
                 Text(
-                    CatalogStrings.PLACE_NO_PROCEDURES,
+                    stringResource(Res.string.catalog_place_no_procedures),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -244,7 +249,7 @@ fun PlaceEditorContent(
             }
 
             state.generalError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text(it.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
             if (onRemove != null) {
@@ -253,7 +258,7 @@ fun PlaceEditorContent(
                     onClick = { confirmRemoval = true },
                     enabled = editable,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(CatalogStrings.PLACE_REMOVE, color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(Res.string.catalog_place_remove), color = MaterialTheme.colorScheme.error) }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -262,55 +267,57 @@ fun PlaceEditorContent(
     if (staleData) {
         AlertDialog(
             onDismissRequest = {},
-            title = { Text(CatalogStrings.STALE_TITLE) },
-            text = { Text(CatalogStrings.STALE_TEXT) },
-            confirmButton = { TextButton(onClick = onReload) { Text(CatalogStrings.STALE_RELOAD) } },
-            dismissButton = { TextButton(onClick = onClose) { Text(CatalogStrings.CLOSE) } },
+            title = { Text(stringResource(Res.string.common_data_changed_title)) },
+            text = { Text(stringResource(Res.string.catalog_stale_text)) },
+            confirmButton = { TextButton(onClick = onReload) { Text(stringResource(Res.string.common_reload)) } },
+            dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.common_close)) } },
         )
     }
 
     if (confirmRemoval && onRemove != null && editable) {
         AlertDialog(
             onDismissRequest = { confirmRemoval = false },
-            title = { Text(CatalogStrings.PLACE_REMOVE_TITLE) },
-            text = { Text(CatalogStrings.placeRemoveText(state.name)) },
+            title = { Text(stringResource(Res.string.catalog_place_remove_title)) },
+            text = { Text(stringResource(Res.string.catalog_place_remove_text, state.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRemoval = false
                     onRemove()
-                }) { Text(CatalogStrings.DELETE, color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemoval = false }) { Text(CatalogStrings.CANCEL) } },
+            dismissButton = { TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(Res.string.common_cancel)) } },
         )
     }
 }
 
 @Composable
 private fun BackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = CatalogStrings.CANCEL }) {
-        Text(CatalogStrings.BACK, style = MaterialTheme.typography.titleLarge)
+    val cancelLabel = stringResource(Res.string.common_cancel)
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = cancelLabel }) {
+        Text(stringResource(Res.string.common_back_arrow), style = MaterialTheme.typography.titleLarge)
     }
 }
 
 @Composable
 private fun ColorSection(
     color: Long,
-    error: String?,
+    error: UiText?,
     open: Boolean,
     onToggle: () -> Unit,
     onPick: (Long) -> Unit,
 ) {
+    val chooseColorLabel = stringResource(Res.string.catalog_place_choose_color)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(CatalogStrings.PLACE_COLOR, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(if (open) CatalogStrings.COLOR_COLLAPSE_ICON else CatalogStrings.COLOR_EXPAND_ICON, modifier = Modifier.padding(end = 12.dp))
+            Text(stringResource(Res.string.catalog_place_color), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(if (open) Res.string.catalog_color_collapse_icon else Res.string.catalog_color_expand_icon), modifier = Modifier.padding(end = 12.dp))
             ColorSwatch(color, size = 36.dp)
         }
         if (error != null) {
-            Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(error.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         if (open) {
             val shape = RoundedCornerShape(8.dp)
@@ -331,13 +338,13 @@ private fun ColorSection(
                                 selected = swatch == color,
                                 modifier = Modifier
                                     .clickable { onPick(swatch) }
-                                    .semantics { contentDescription = CatalogStrings.PLACE_CHOOSE_COLOR },
+                                    .semantics { contentDescription = chooseColorLabel },
                             )
                         }
                     }
                 }
                 Text(
-                    CatalogStrings.PLACE_CHOOSE_COLOR,
+                    chooseColorLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
@@ -354,13 +361,15 @@ private fun ProcedureRateRow(
     name: String,
     selected: Boolean,
     price: String,
-    error: String?,
+    error: UiText?,
     enabled: Boolean,
     onSelectedChange: (Boolean) -> Unit,
     onPriceChange: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val priceEnabled = selected && enabled
+    val priceDescription = stringResource(Res.string.catalog_place_price_description, name)
+    val pricePlaceholder = stringResource(Res.string.catalog_price_placeholder, localeDecimalSeparator().toString())
     Column {
         Row(Modifier.height(IntrinsicSize.Min).fillMaxWidth()) {
             Row(
@@ -398,18 +407,18 @@ private fun ProcedureRateRow(
                     decorationBox = { inner ->
                         Box(contentAlignment = Alignment.CenterEnd) {
                             if (price.isEmpty()) {
-                                Text(CatalogStrings.pricePlaceholder(), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface.copy(alpha = 0.38f))
+                                Text(pricePlaceholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface.copy(alpha = 0.38f))
                             }
                             inner()
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${CatalogStrings.PLACE_PRICE}: $name" },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = priceDescription },
                 )
             }
         }
         if (error != null) {
             Text(
-                error,
+                error.asString(),
                 color = colors.error,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp),

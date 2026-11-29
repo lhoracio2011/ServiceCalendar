@@ -13,6 +13,7 @@ import app.servicecalendar.backup.BackupUiState
 import app.servicecalendar.backup.ReplaceConfirmation
 import app.servicecalendar.backup.RestoreReport
 import app.servicecalendar.backup.userMessage
+import app.servicecalendar.ui.UiText
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -136,10 +137,10 @@ data class BackupScreenState(
             }
         }
 
-    val errorText: String?
+    val errorText: UiText?
         get() = backup.lastError?.let {
             // A rejected copy is only seen before the choice is made; in the active phase the same error comes from an upload.
-            BackupStrings.errorText(it, backup.invalidCopyReason?.userMessage(), uploading = backup.phase == BackupPhase.ACTIVE)
+            backupErrorText(it, backup.invalidCopyReason?.userMessage(), uploading = backup.phase == BackupPhase.ACTIVE)
         }
 
     companion object {

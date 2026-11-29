@@ -3,6 +3,7 @@ package app.servicecalendar.ui.catalog
 import app.servicecalendar.data.CatalogSnapshot
 import app.servicecalendar.domain.StaleGeneration
 import app.servicecalendar.model.Procedure
+import app.servicecalendar.ui.key
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -194,7 +195,7 @@ class ProceduresModelTest {
         val listing = model.listed(1)
         model.updateAddName("   ")
         model.submitAdd(listing.generation)
-        assertEquals(CatalogStrings.ERROR_NAME_REQUIRED, model.addError)
+        assertEquals("catalog_error_name_required", model.addError?.key)
         model.updateAddName("Нова")
         assertNull(model.addError)
         settle()

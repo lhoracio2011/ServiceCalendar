@@ -1,5 +1,7 @@
 package app.servicecalendar.ui.entry
 
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,7 +37,7 @@ internal class DayEntryModel(
     var state: DayEntryEditorState? by mutableStateOf(null)
         private set
 
-    var loadError: String? by mutableStateOf(null)
+    var loadError: UiText? by mutableStateOf(null)
         private set
 
     var saving: Boolean by mutableStateOf(false)
@@ -136,7 +138,7 @@ internal class DayEntryModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ValidationError) {
-                loadError = EntryStrings.PLACE_NOT_FOUND
+                loadError = UiText.res(Res.string.common_place_not_found)
             } catch (e: Exception) {
                 loadError = e.toEntryMessage()
             }
@@ -160,7 +162,7 @@ class DayEntryViewModel(
 
     val state: DayEntryEditorState? get() = model.state
 
-    val loadError: String? get() = model.loadError
+    val loadError: UiText? get() = model.loadError
 
     val saving: Boolean get() = model.saving
 
@@ -179,5 +181,5 @@ class DayEntryViewModel(
     fun dismissRestoredNotice() = model.dismissRestoredNotice()
 }
 
-internal fun Exception.toEntryMessage(): String =
-    (this as? DomainException)?.toUserMessage() ?: EntryStrings.UNEXPECTED_ERROR
+internal fun Exception.toEntryMessage(): UiText =
+    (this as? DomainException)?.toUserMessage() ?: UiText.res(Res.string.common_unexpected_error)

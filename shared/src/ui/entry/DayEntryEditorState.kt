@@ -1,5 +1,7 @@
 package app.servicecalendar.ui.entry
 
+import app.servicecalendar.resources.*
+import app.servicecalendar.ui.UiText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,9 +37,9 @@ class DayEntryEditorState(data: DayEntryEditorData) {
     var scheduledText: String by mutableStateOf(data.scheduled?.toString().orEmpty())
         private set
 
-    private val repositoryErrors = mutableStateMapOf<Long, String>()
+    private val repositoryErrors = mutableStateMapOf<Long, UiText>()
 
-    var generalError: String? by mutableStateOf(null)
+    var generalError: UiText? by mutableStateOf(null)
         private set
 
     fun text(procedureId: Long): String = texts[procedureId].orEmpty()
@@ -55,7 +57,7 @@ class DayEntryEditorState(data: DayEntryEditorData) {
         generalError = null
     }
 
-    private var scheduledRepositoryError: String? by mutableStateOf(null)
+    private var scheduledRepositoryError: UiText? by mutableStateOf(null)
 
     private val scheduledParsed: CountInput
         get() = parseCountInput(scheduledText)
@@ -64,7 +66,7 @@ class DayEntryEditorState(data: DayEntryEditorData) {
     val scheduled: Int?
         get() = (scheduledParsed as? CountInput.Ok)?.value
 
-    val scheduledError: String?
+    val scheduledError: UiText?
         get() = scheduledRepositoryError ?: (scheduledParsed as? CountInput.Invalid)?.message
 
     /** R: the sum of the quantities typed so far; invalid rows count as 0. */
@@ -77,7 +79,7 @@ class DayEntryEditorState(data: DayEntryEditorData) {
 
     fun quantity(procedureId: Long): Int? = (parse(text(procedureId)) as? Parsed.Ok)?.value
 
-    fun rowError(procedureId: Long): String? = repositoryErrors[procedureId] ?: evaluate(procedureId).error
+    fun rowError(procedureId: Long): UiText? = repositoryErrors[procedureId] ?: evaluate(procedureId).error
 
     fun lineTotal(procedureId: Long): MinorAmount? = evaluate(procedureId).total
 
@@ -98,8 +100,8 @@ class DayEntryEditorState(data: DayEntryEditorData) {
             }
         }
 
-    val totalsError: String?
-        get() = if (dayTotal == null) EntryStrings.ERROR_TOTAL_TOO_LARGE else null
+    val totalsError: UiText?
+        get() = if (dayTotal == null) UiText.res(Res.string.entry_error_total_too_large) else null
 
     val isValid: Boolean
         get() = repositoryErrors.isEmpty() && scheduledError == null && rows.all { evaluate(it.procedureId).error == null } && dayTotal != null
@@ -117,24 +119,24 @@ class DayEntryEditorState(data: DayEntryEditorData) {
 
     fun applyError(error: ValidationError) {
         if (error.field == "scheduled") {
-            scheduledRepositoryError = EntryStrings.ERROR_SCHEDULED_REJECTED
+            scheduledRepositoryError = UiText.res(Res.string.entry_error_scheduled_rejected)
             return
         }
         val procedureId = error.field.removePrefix(QUANTITY_PREFIX).toLongOrNull()
         if (error.field.startsWith(QUANTITY_PREFIX) && procedureId != null && rowById(procedureId) != null) {
-            repositoryErrors[procedureId] = EntryStrings.ERROR_ROW_REJECTED
+            repositoryErrors[procedureId] = UiText.res(Res.string.entry_error_row_rejected)
         } else {
-            generalError = error.reason.replaceFirstChar { it.uppercase() } + "."
+            generalError = UiText.Raw(error.reason.replaceFirstChar { it.uppercase() } + ".")
         }
     }
 
-    fun showGeneralError(message: String) {
+    fun showGeneralError(message: UiText) {
         generalError = message
     }
 
     private fun rowById(procedureId: Long): DayEntryEditorRow? = rows.firstOrNull { it.procedureId == procedureId }
 
-    private class Evaluation(val total: MinorAmount?, val error: String?)
+    private class Evaluation(val total: MinorAmount?, val error: UiText?)
 
     private fun evaluate(procedureId: Long): Evaluation {
         val row = rowById(procedureId) ?: return Evaluation(null, null)
@@ -142,7 +144,7 @@ class DayEntryEditorState(data: DayEntryEditorData) {
             is Parsed.Ok -> try {
                 Evaluation(computeLineTotal(row.price, parsed.value), null)
             } catch (e: AmountOutOfRange) {
-                Evaluation(null, EntryStrings.ERROR_LINE_TOO_LARGE)
+                Evaluation(null, UiText.res(Res.string.entry_error_line_too_large))
             }
             is Parsed.Invalid -> Evaluation(null, parsed.message)
         }
@@ -150,7 +152,7 @@ class DayEntryEditorState(data: DayEntryEditorData) {
 
     private sealed interface Parsed {
         class Ok(val value: Int) : Parsed
-        class Invalid(val message: String) : Parsed
+        class Invalid(val message: UiText) : Parsed
     }
 
     private fun parse(text: String): Parsed = when (val parsed = parseCountInput(text)) {

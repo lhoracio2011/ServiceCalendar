@@ -123,6 +123,7 @@ Gradle writes to `shared/build/`, `androidApp/build/`, `build-gradle/` and `.gra
 | `androidApp/` | Android entry point, Google sign-in (`auth/AndroidGoogleAuth.kt`), daily backup with WorkManager (`backup/`) |
 | `iosApp/` | Xcode project, SwiftUI entry point, background backup task (`BackgroundBackup.swift`) |
 | `docs/google-cloud-setup.md` | Google Cloud project setup and handover |
+| `shared/composeResources/values/strings.xml` | All UI texts (English), as Compose Multiplatform string resources |
 | `docs/translations.md` | Where every UI text lives, how to change it, what adding a language needs |
 | `docs/go-live-production.md` | Owner steps to publish the consent screen (In production) |
 | `docs/publishing-android.md` | Owner guide: build the .aab and publish the app on Google Play |
@@ -241,12 +242,12 @@ Safety rules:
 
 ## Translations
 
-Month and weekday names, dates and the decimal separator follow the phone. All other texts are English and live in Kotlin files. See [docs/translations.md](docs/translations.md) for where each text is, how to change it, and what adding a language requires.
+Month and weekday names, dates and the decimal separator follow the phone. All other texts are English and live in one resource file, `shared/composeResources/values/strings.xml`. See [docs/translations.md](docs/translations.md) for where each text is, how to change it, and what adding a language would involve.
 
 ## Known limitations
 
 - **iOS Google Drive backup needs the iOS OAuth client.** The iOS app signs in to Google itself (OAuth 2.0 with PKCE), but until the iOS client ID and URL scheme from the Cloud project are put into `iosApp/src/Info.plist`, **Connect Google Drive** shows "Could not sign in to your Google account" ([docs/google-cloud-setup.md](docs/google-cloud-setup.md), step 8). The iOS app works fully offline without it.
-- **English only.** Only dates, month and weekday names and the decimal separator follow the phone's language. Adding a language needs a code change ([docs/translations.md](docs/translations.md)).
+- **English only.** Only dates, month and weekday names and the decimal separator follow the phone's language. Texts are in string resources, so a language can be added later without code changes in the screens ([docs/translations.md](docs/translations.md)); none is added yet.
 - **Automatic backup timing is not exact.** It is about once a day, subject to Doze, battery savers and manufacturer limits on Android, and to the system's scheduling on iOS, which does not run after the app is force-closed. The backup on leaving the app on iOS has only about 30 seconds and may not finish on a slow network.
 - On Android, the system Back button in the place editor closes the app without keeping the unsaved form.
 - One user per device. If two phones use the same Google account, the app does not merge them; it asks which data to keep.
