@@ -35,7 +35,7 @@ The app is built with Kotlin Multiplatform and Compose Multiplatform: the screen
 
 1. Copy `ServiceCalendar-1.2-release.apk` to the phone (Android 7.0 or newer) and open it.
 2. Allow installing apps from this source when Android asks, then tap **Install**.
-3. Google Drive backup needs Google Play services on the phone and a Google account. Sign-in in the release APK works once the app's Google Cloud project (owned by you) has the Android OAuth client for `app.servicecalendar` with the release SHA-1 and is published **In production** (see [Backup and restore](#backup-and-restore) and [docs/google-cloud-setup.md](docs/google-cloud-setup.md)). Until then **Connect Google Drive** shows "Could not sign in to your Google account".
+3. Google Drive backup needs Google Play services on the phone and a Google account. Sign-in in the release APK needs the Android OAuth client for `app.servicecalendar` with the release SHA-1 in the app's Google Cloud project (owned by you). While the consent screen is in **Testing**, only the test users listed in the project can sign in, and Google expires their authorization after 7 days; other accounts see "Could not sign in to your Google account". For real use publish it **In production** (see [Backup and restore](#backup-and-restore) and [docs/google-cloud-setup.md](docs/google-cloud-setup.md)).
 
 Version 1.2 (package `app.servicecalendar`) installs over 1.1 and 1.0 and keeps their data. The earlier test build `calendar.apk` used a different package (`app.servicecalendar.dev`), so it installs as a separate app and its data does not carry over; it can be uninstalled after switching. Both find the same Drive backup when connected to the same Google account, so data from a test build can still be moved by connecting the release app and choosing **Restore Backup**.
 
@@ -80,7 +80,13 @@ keyAlias=…
 keyPassword=…
 ```
 
-To create a new key: `./kotlin tool generate-keystore --keystore-file <path>/release.jks --key-alias <alias>` (or `keytool -genkeypair`). Register the key's SHA-1 in the Google Cloud project (see [docs/google-cloud-setup.md](docs/google-cloud-setup.md), step 7), otherwise Google sign-in fails in the release build. Without `keystore.properties` the release APK is built unsigned (`gradle-project-release-unsigned.apk`) and cannot be installed.
+To update an app that is already installed, always use the existing key: an APK signed with another key does not install over it (Android reports a conflict with the existing package), and Google sign-in fails because the key's SHA-1 is not registered. Never uninstall the app to get around a signing error: that deletes the data on the phone.
+
+A new key is only for a different app or a fresh start where no installed copy has to be updated: `./kotlin tool generate-keystore --keystore-file <path>/release.jks --key-alias <alias>` (or `keytool -genkeypair`). Its SHA-1 then needs its own Android OAuth client in the Google Cloud project (see [docs/google-cloud-setup.md](docs/google-cloud-setup.md), step 7), otherwise Google sign-in fails in the release build.
+
+Without `keystore.properties` the release APK is built unsigned (`gradle-project-release-unsigned.apk` with `./kotlin`, `androidApp-release-unsigned.apk` with Gradle) and cannot be installed.
+
+Version number: an APK with the same `versionCode` installs over the existing app as an update; Android rejects only a lower one. Raise `versionCode` and `versionName` (in `androidApp/module.yaml` and `androidApp/build.gradle.kts`) for a new release and for every Google Play upload.
 
 Debug builds use the same package name and are signed with the local Android debug key, so Google sign-in in a debug build also needs an Android client for `app.servicecalendar` with that debug key's SHA-1.
 
@@ -242,7 +248,7 @@ Safety rules:
 
 ## Translations
 
-Month and weekday names, dates and the decimal separator follow the phone. All other texts are English and live in one resource file, `shared/composeResources/values/strings.xml`. See [docs/translations.md](docs/translations.md) for where each text is, how to change it, and what adding a language would involve.
+Month and weekday names, dates and the decimal separator follow the phone. All other texts are English. The screens' texts live in one resource file, `shared/composeResources/values/strings.xml`; the Android app name and backup notification are in `androidApp/res/values/strings.xml`. See [docs/translations.md](docs/translations.md) for where each text is, how to change it, how to add a language (for example Portuguese in `values-pt`), and how to rebuild and install the APK afterwards.
 
 ## Known limitations
 
