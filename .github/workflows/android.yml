@@ -1,0 +1,36 @@
+name: Gerar APK ServiceCalendar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Gerar APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ServiceCalendar-Android
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
