@@ -20,14 +20,37 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Preparar chave permanente
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | sed '/-----BEGIN/d; /-----END/d' | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/ServiceCalendar.jks"
+
       - name: Gerar APK
         run: |
           chmod +x gradlew
           ./gradlew :androidApp:assembleDebug
 
+      - name: Assinar APK permanentemente
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          mkdir -p signed-apk
+          "$APKSIGNER" sign \
+            --ks "$RUNNER_TEMP/ServiceCalendar.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out signed-apk/ServiceCalendar.apk \
+            androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          "$APKSIGNER" verify --verbose --print-certs signed-apk/ServiceCalendar.apk
+
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
           name: ServiceCalendar-Android
-          path: androidApp/build/outputs/apk/debug/*.apk
+          path: signed-apk/ServiceCalendar.apk
           if-no-files-found: error
