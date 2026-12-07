@@ -335,9 +335,28 @@ class BackupCoordinator(
                 }
                 is BackupAction.UpdateCopy -> {
                     // Within the daily interval only unchanged data is skipped: an edit (a new price, say) is uploaded by the next run.
-                    if (!force && isFresh(state.lastSuccessfulBackupAt) && !states.dataChangedSinceBackup()) {
-                        return BackupOutcome.Skipped(BackupSkipReason.UP_TO_DATE)
-                    }
+                  if (!force && isFresh(state.lastSuccessfulBackupAt) && !states.dataChangedSinceBackup()) {
+    when (val remote = drive.metadata(action.driveFileId, binding.accountId)) {
+        is DriveResult.Success -> {
+            if (!BackupGuard.isRemoteCopyUnchanged(state, remote.value)) {
+                transition(binding) {
+                    BackupGuard.onCopyChangedRemotely(it, binding, remote.value)
+                }
+                return BackupOutcome.Skipped(BackupSkipReason.AWAITING_CHOICE)
+            }
+        }
+        is DriveResult.Failure -> {
+            if (remote.error == DriveError.NotFound) {
+                transition(binding) {
+                    BackupGuard.onCopyMissing(it, binding)
+                }
+                return BackupOutcome.Failed(BackupErrorKind.COPY_MISSING)
+            }
+            return driveFailure(remote.error)
+        }
+    }
+    return BackupOutcome.Skipped(BackupSkipReason.UP_TO_DATE)
+}
                     upload(binding, action.driveFileId)?.let { return it }
                 }
             }
