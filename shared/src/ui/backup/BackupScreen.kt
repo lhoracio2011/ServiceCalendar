@@ -225,10 +225,13 @@ private fun Body(
         Text(stringResource(Res.string.backup_last_backup_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(lastBackupText(backup.lastSuccessfulBackupAt).asString(), style = MaterialTheme.typography.bodyLarge)
         if (backup.phase == BackupPhase.ACTIVE) {
-            Button(onClick = onBackUpNow, enabled = idle, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(Res.string.backup_back_up_now))
-            }
-        }
+    Button(onClick = onBackUpNow, enabled = idle, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(stringResource(Res.string.backup_back_up_now))
+    }
+    OutlinedButton(onClick = onChooseRestore, enabled = idle, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(stringResource(Res.string.backup_restore_copy))
+    }
+}
         OutlinedButton(onClick = onDisconnect, enabled = idle, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(Res.string.backup_disconnect))
         }
