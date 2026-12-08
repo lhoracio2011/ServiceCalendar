@@ -87,8 +87,10 @@ class RestoreService(private val store: DataStore) {
      * Replaces the whole data set with the snapshot, keeping original IDs, and bumps the generation in the same transaction.
      * [backupStateAfter] is written in that transaction as well, so the restore and the daily-backup permission commit together or not at all.
      */
-    suspend fun restore(
+      suspend fun restore(
         snapshot: BackupSnapshot,
+        expectedLocalHash: String? = null,
+        expectedLocalGeneration: Long? = null,
         backupStateAfter: ((newGeneration: Long) -> BackupState)? = null,
     ): RestoreResult {
         if (!running.compareAndSet(expectedValue = false, newValue = true)) throw StorageBusy()
@@ -97,7 +99,22 @@ class RestoreService(private val store: DataStore) {
             var expectedGeneration: Long? = null
             try {
                 val valid = requireValid(snapshot)
-                val generation = store.restore { db ->
+                              val generation = store.restore { db ->
+                    if (expectedLocalGeneration != null &&
+                        db.readDataGeneration() != expectedLocalGeneration
+                    ) {
+                        throw StorageBusy()
+                    }
+
+                    if (expectedLocalHash != null) {
+                        val currentHash = SnapshotCodec.dataFingerprint(
+                            SnapshotCodec.readSnapshot(db, createdAt = "")
+                        )
+                        if (currentHash != expectedLocalHash) {
+                            throw StorageBusy()
+                        }
+                    }
+
                     db.replaceDataset(valid)
                     val next = db.readDataGeneration() + 1
                     backupStateAfter?.let { db.writeBackupState(it(next)) }
