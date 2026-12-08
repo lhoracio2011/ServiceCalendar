@@ -510,6 +510,43 @@ class BackupCoordinator(
                     BackupErrorKind.COPY_MISSING
                 )
             }
+            if (states.dataChangedSinceBackup()) {
+                return BackupOutcome.Skipped(
+                    BackupSkipReason.AWAITING_CHOICE
+                )
+            }
+
+                        val legacyFileId = saved.driveFileId
+                ?: return null
+
+            val legacyContent = when (
+                val result = drive.download(
+                    legacyFileId,
+                    binding.accountId,
+                )
+            ) {
+                is DriveResult.Success -> result.value
+                is DriveResult.Failure ->
+                    return driveFailure(result.error)
+            }
+
+            val legacy = parseAndValidate(legacyContent)
+
+            if (legacy !is SnapshotValidationResult.Valid) {
+                return BackupOutcome.Failed(
+                    BackupErrorKind.INVALID_COPY
+                )
+            }
+
+            if (SnapshotCodec.dataFingerprint(
+                    legacy.snapshot
+                ) != localHash
+            ) {
+                return BackupOutcome.Skipped(
+                    BackupSkipReason.AWAITING_CHOICE
+                )
+            }
+
             return null
         }
 
