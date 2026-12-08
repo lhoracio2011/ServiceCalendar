@@ -470,6 +470,32 @@ class BackupCoordinator(
             }
         }
     }
+    private suspend fun uploadSyncVersion(
+        binding: BackupBinding,
+        version: SyncVersion,
+    ): DriveResult<DriveFile> {
+        if (store.currentGeneration() != binding.dataGeneration) {
+            throw StorageBusy()
+        }
+
+        if (parseAndValidate(version.snapshotJson)
+            !is SnapshotValidationResult.Valid
+        ) {
+            return DriveResult.Failure(
+                DriveError.InvalidResponse(
+                    "Invalid sync snapshot"
+                )
+            )
+        }
+
+        setBusy(BackupOperation.UPLOADING)
+
+        return drive.createSyncVersion(
+            SyncVersionCodec.encode(version),
+            binding.accountId,
+        )
+    }    
+    
     private suspend fun loadSyncVersions(
         binding: BackupBinding,
     ): DriveResult<List<SyncVersion>> {
