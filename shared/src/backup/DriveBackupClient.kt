@@ -136,7 +136,7 @@ class DriveBackupClient(
         syncVersions: Boolean = false,
     ): DriveResult<List<DriveFile>> {
         val targetName = if (syncVersions) {
-            "service-calendar-sync-version.json"
+            "service-calendar-teste-sync-version.json"
         } else {
             FILE_NAME
         }
@@ -192,7 +192,7 @@ class DriveBackupClient(
             return DriveResult.Failure(DriveError.TooLarge)
         }
 
-        val metadata = """{"name":"service-calendar-sync-version.json","parents":["appDataFolder"]}"""
+       val metadata = """{"name":"service-calendar-teste-sync-version.json","parents":["appDataFolder"]}"""
 
         val session = startSession(
             Operation.UPLOAD_INIT,
@@ -451,7 +451,7 @@ class DriveBackupClient(
     }
 
     companion object {
-        const val FILE_NAME: String = "service-calendar-backup.json"
+        const val FILE_NAME: String = "service-calendar-teste-backup.json"
 
         const val DEFAULT_BASE_URL: String = "https://www.googleapis.com"
 
@@ -482,7 +482,7 @@ class DriveBackupClient(
         private val JSON_UTF8 = ContentType.Application.Json.withParameter("charset", "UTF-8")
 
         private val CREATE_METADATA: String = buildJsonObject {
-            put("name", FILE_NAME)
+            put("name", FILE_NEMA)
             putJsonArray("parents") { add("appDataFolder") }
             put("mimeType", "application/json")
         }.toString()
