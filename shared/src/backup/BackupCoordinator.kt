@@ -313,6 +313,27 @@ class BackupCoordinator(
         val context = Context(account, BackupBinding(account.id, states.loadWithGeneration().dataGeneration))
         val binding = context.binding
         transition(binding) { BackupGuard.bind(it, binding) }
+                val versions = when (
+            val result = loadSyncVersions(binding)
+        ) {
+            is DriveResult.Success -> result.value
+            is DriveResult.Failure ->
+                return driveFailure(result.error)
+        }
+
+        val heads = try {
+            SyncConflictDetector.findHeads(versions)
+        } catch (e: IllegalArgumentException) {
+            return BackupOutcome.Failed(
+                BackupErrorKind.INVALID_COPY
+            )
+        }
+
+        if (heads.size > 1) {
+            return BackupOutcome.Skipped(
+                BackupSkipReason.AWAITING_CHOICE
+            )
+        }
         var searched = false
         repeat(MAX_STEPS) {
             val (state, generation) = states.loadWithGeneration()
