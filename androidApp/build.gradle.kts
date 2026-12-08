@@ -28,7 +28,7 @@ android {
     buildToolsVersion = toolchain.versions.android.buildTools.get()
 
     defaultConfig {
-        applicationId = "app.servicecalendar"
+        applicationId = "app.servicecalendar.teste"
         minSdk = toolchain.versions.android.minSdk.get().toInt()
         targetSdk = toolchain.versions.android.targetSdk.get().toInt()
         versionCode = 3
