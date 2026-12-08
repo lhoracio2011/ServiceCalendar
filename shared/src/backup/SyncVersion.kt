@@ -39,3 +39,47 @@ object SyncVersionCodec {
         return version
     }
 }
+object SyncConflictDetector {
+
+    fun findHeads(
+        versions: List<SyncVersion>,
+    ): List<SyncVersion> {
+        val unique = versions.distinctBy { it.versionId }
+
+        require(versions.groupBy { it.versionId }
+            .values.all { it.distinct().size == 1 })
+
+        val byId = unique.associateBy { it.versionId }
+
+        for (version in unique) {
+            val visited = mutableSetOf<String>()
+            var current: SyncVersion? = version
+
+            while (current != null) {
+                val node = current
+                require(visited.add(node.versionId))
+
+                val parent = node.parentVersionId
+                current = if (parent == null) {
+                    null
+                } else {
+                    requireNotNull(byId[parent])
+                }
+            }
+        }
+
+        val parentIds = unique.mapNotNull {
+            it.parentVersionId
+        }.toSet()
+
+        return unique.filter {
+            it.versionId !in parentIds
+        }
+    }
+
+    fun hasConflict(
+        versions: List<SyncVersion>,
+    ): Boolean {
+        return findHeads(versions).size > 1
+    }
+}
