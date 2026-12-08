@@ -563,9 +563,9 @@ class BackupCoordinator(
                 )
             ) {
                is DriveResult.Success -> {
-    states.recordUpload(localHash) { current ->
+    states.recordUpload(localHash) { current, generation ->
         if (
-            current == saved &&
+            current == saved && generation == binding.dataGeneration &&
             BackupGuard.canUpload(current, binding)
         ) {
             current.copy(
@@ -599,9 +599,9 @@ class BackupCoordinator(
 
            if (localHash == remoteHash) {
             if (localVersionId != head.versionId) {
-                states.recordUpload(localHash) { current ->
+                states.recordUpload(localHash) { current, generation ->
                     if (
-                        current == saved &&
+                        current == saved && generation == binding.dataGeneration &&
                         BackupGuard.canUpload(current, binding)
                     ) {
                         current.copy(
@@ -666,9 +666,9 @@ class BackupCoordinator(
                 )
             ) {
                 is DriveResult.Success -> {
-    states.recordUpload(localHash) { current ->
+    states.recordUpload(localHash) { current, generation ->
         if (
-            current == saved &&
+            current == saved && generation == binding.dataGeneration &&
             BackupGuard.canUpload(current, binding)
         ) {
             current.copy(
