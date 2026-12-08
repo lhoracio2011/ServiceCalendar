@@ -482,7 +482,7 @@ class DriveBackupClient(
         private val JSON_UTF8 = ContentType.Application.Json.withParameter("charset", "UTF-8")
 
         private val CREATE_METADATA: String = buildJsonObject {
-            put("name", FILE_NEMA)
+            put("name", FILE_NAME)
             putJsonArray("parents") { add("appDataFolder") }
             put("mimeType", "application/json")
         }.toString()
