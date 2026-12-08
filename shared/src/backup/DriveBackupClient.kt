@@ -173,6 +173,35 @@ class DriveBackupClient(
         if (result is DriveResult.Failure && result.error == DriveError.UnknownCreateResult) searchRequired.store(true)
         return result
     }
+        suspend fun createSyncVersion(
+        json: String,
+        accountId: String? = null,
+    ): DriveResult<DriveFile> {
+        val content = json.encodeToByteArray()
+        if (content.size > maxDownloadBytes) {
+            return DriveResult.Failure(DriveError.TooLarge)
+        }
+
+        val metadata = """{"name":"service-calendar-sync-version.json","parents":["appDataFolder"]}"""
+
+        val session = startSession(
+            Operation.UPLOAD_INIT,
+            HttpMethod.Post,
+            null,
+            metadata,
+            content.size,
+            accountId,
+        )
+
+        if (session is DriveResult.Failure) return session
+
+        return putContent(
+            Operation.CREATE,
+            (session as DriveResult.Success).value,
+            content,
+            accountId,
+        )
+    }
 
     suspend fun update(fileId: String, json: String, accountId: String? = null): DriveResult<DriveFile> {
         val content = json.encodeToByteArray()
