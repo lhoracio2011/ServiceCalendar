@@ -131,7 +131,15 @@ class DriveBackupClient(
 
     val searchRequiredBeforeCreate: Boolean get() = searchRequired.load()
 
-    suspend fun list(accountId: String? = null): DriveResult<List<DriveFile>> {
+     suspend fun list(
+        accountId: String? = null,
+        syncVersions: Boolean = false,
+    ): DriveResult<List<DriveFile>> {
+        val targetName = if (syncVersions) {
+            "service-calendar-sync-version.json"
+        } else {
+            FILE_NAME
+        }
         val files = mutableListOf<DriveFile>()
         var pageToken: String? = null
         repeat(MAX_LIST_PAGES) {
@@ -141,7 +149,7 @@ class DriveBackupClient(
                     takeFrom(baseUrl)
                     appendPathSegments("drive", "v3", "files")
                     parameters.append("spaces", "appDataFolder")
-                    parameters.append("q", "name='$FILE_NAME' and trashed=false")
+                    parameters.append("q", "name='$targetName' and trashed=false")
                     parameters.append("fields", "nextPageToken,files($FILE_FIELDS)")
                     parameters.append("orderBy", "modifiedTime desc")
                     parameters.append("pageSize", "100")
@@ -154,7 +162,9 @@ class DriveBackupClient(
                     files += page.value.files
                     pageToken = page.value.nextPageToken
                     if (pageToken == null) {
-                        searchRequired.store(false)
+                        if (!syncVersions) {
+                            searchRequired.store(false)
+                        }
                         return DriveResult.Success(files.sortedWith(NEWEST_FIRST))
                     }
                 }
