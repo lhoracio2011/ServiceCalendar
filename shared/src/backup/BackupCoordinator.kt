@@ -449,7 +449,57 @@ class BackupCoordinator(
             }
         }
     }
+    private suspend fun loadSyncVersions(
+        binding: BackupBinding,
+    ): DriveResult<List<SyncVersion>> {
+        val files = when (
+            val result = drive.list(
+                binding.accountId,
+                syncVersions = true,
+            )
+        ) {
+            is DriveResult.Success -> result.value
+            is DriveResult.Failure -> return result
+        }
 
+        val versions = mutableListOf<SyncVersion>()
+
+        for (file in files) {
+            val content = when (
+                val result = drive.download(
+                    file.id,
+                    binding.accountId,
+                )
+            ) {
+                is DriveResult.Success -> result.value
+                is DriveResult.Failure -> return result
+            }
+
+            val version = try {
+                SyncVersionCodec.decode(content)
+            } catch (e: Exception) {
+                return DriveResult.Failure(
+                    DriveError.InvalidResponse(
+                        "Invalid sync version"
+                    )
+                )
+            }
+
+            if (parseAndValidate(version.snapshotJson)
+                !is SnapshotValidationResult.Valid
+            ) {
+                return DriveResult.Failure(
+                    DriveError.InvalidResponse(
+                        "Invalid sync snapshot"
+                    )
+                )
+            }
+
+            versions.add(version)
+        }
+
+        return DriveResult.Success(versions)
+    }
     private fun isFresh(lastSuccess: Instant?): Boolean {
         if (lastSuccess == null) return false
         // A timestamp in the future (clock moved back) must not block backups.
