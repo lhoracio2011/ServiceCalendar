@@ -5,7 +5,7 @@ import androidx.sqlite.execSQL
 
 object Schema {
     // Never edit a released migration step; add a new one with the next version number.
-    const val VERSION: Int = 5
+    const val VERSION: Int = 6
 
     val migrations: List<Migration> = listOf(
         Migration(1) { db -> V1.forEach(db::execSQL) },
@@ -13,6 +13,7 @@ object Schema {
         Migration(3) { db -> V3.forEach(db::execSQL) },
         Migration(4) { db -> V4.forEach(db::execSQL) },
         Migration(5) { db -> V5.forEach(db::execSQL) },
+        Migration(6) { db -> V6.forEach(db::execSQL) },
     )
 
     private const val INT_MAX = 2147483647L
@@ -169,6 +170,9 @@ object Schema {
         )
         """,
     ).map { it.trimIndent() }
+    private val V6 = listOf(
+        "ALTER TABLE device_state ADD COLUMN backupSyncVersionId TEXT"
+    )
 }
 
 fun SQLiteConnection.readDataGeneration(): Long =
