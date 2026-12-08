@@ -51,6 +51,7 @@ data class BackupState(
     val lastSuccessfulBackupAt: Instant? = null,
     val boundGeneration: Long? = null,
     val remoteRevision: String? = null,
+    val syncVersionId: String? = null,
 ) {
     init {
         require((accountId == null) == (boundGeneration == null)) {
@@ -156,7 +157,7 @@ fun SQLiteConnection.writeBackupDataHash(dataHash: String?) {
 fun SQLiteConnection.readBackupState(): BackupState =
     query(
         "SELECT backupAccountId, backupSearchState, backupChoice, backupDriveFileId, backupLastSuccessAt, " +
-            "backupBoundGeneration, backupDailyAllowed, backupRemoteRevision FROM device_state WHERE id = 1",
+            "backupBoundGeneration, backupDailyAllowed, backupRemoteRevision, backupSyncVersionId FROM device_state WHERE id = 1",
         mapper = { row ->
             val state = BackupState(
                 accountId = row.getTextOrNull(0),
@@ -166,6 +167,7 @@ fun SQLiteConnection.readBackupState(): BackupState =
                 lastSuccessfulBackupAt = row.getTextOrNull(4)?.let(Instant::parse),
                 boundGeneration = row.getLongOrNull(5),
                 remoteRevision = row.getTextOrNull(7),
+                syncVersionId = row.getTextOrNull(8),
             )
             check((row.getLong(6) == 1L) == state.dailyBackupsAllowed) {
                 "device_state: stored backup permission does not match state $state"
@@ -178,7 +180,7 @@ fun SQLiteConnection.writeBackupState(state: BackupState) {
     execute(
         "UPDATE device_state SET backupAccountId = ?, backupSearchState = ?, backupChoice = ?, " +
             "backupDriveFileId = ?, backupLastSuccessAt = ?, backupBoundGeneration = ?, backupDailyAllowed = ?, " +
-            "backupRemoteRevision = ? WHERE id = 1",
+            "backupRemoteRevision = ?, backupSyncVersionId = ? WHERE id = 1",
     ) {
         bindTextOrNull(1, state.accountId)
         bindText(2, state.searchState.dbValue)
@@ -188,6 +190,7 @@ fun SQLiteConnection.writeBackupState(state: BackupState) {
         bindLongOrNull(6, state.boundGeneration)
         bindLong(7, if (state.dailyBackupsAllowed) 1 else 0)
         bindTextOrNull(8, state.remoteRevision)
+        bindTextOrNull(9, state.syncVersionId)
     }
 }
 
