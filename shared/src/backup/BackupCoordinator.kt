@@ -470,6 +470,45 @@ class BackupCoordinator(
             }
         }
     }
+    private suspend fun receiveSyncVersion(
+        binding: BackupBinding,
+        version: SyncVersion,
+        expectedLocalHash: String,
+        backupState: BackupState,
+    ): BackupOutcome {
+        if (auth.currentAccount()?.id != binding.accountId) {
+            return BackupOutcome.Skipped(
+                BackupSkipReason.NOT_APPLICABLE
+            )
+        }
+
+        val validation = parseAndValidate(
+            version.snapshotJson
+        )
+
+        if (validation !is SnapshotValidationResult.Valid) {
+            return BackupOutcome.Failed(
+                BackupErrorKind.INVALID_COPY
+            )
+        }
+
+        setBusy(BackupOperation.RESTORING)
+
+        restoreService.restore(
+            snapshot = validation.snapshot,
+            expectedLocalHash = expectedLocalHash,
+            expectedLocalGeneration = binding.dataGeneration,
+        ) { generation ->
+            backupState.copy(
+                boundGeneration = generation,
+                syncVersionId = version.versionId,
+                lastSuccessfulBackupAt = now(),
+            )
+        }
+
+        return BackupOutcome.Completed
+    }
+    
     private suspend fun uploadSyncVersion(
         binding: BackupBinding,
         version: SyncVersion,
