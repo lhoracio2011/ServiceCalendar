@@ -547,7 +547,42 @@ class BackupCoordinator(
                 )
             }
 
-            return null
+                        val initialVersion = SyncVersion(
+                versionId = "initial-$legacyFileId-$localHash",
+                parentVersionId = null,
+                createdAt = legacy.snapshot.createdAt,
+                snapshotJson = SnapshotCodec.encode(
+                    legacy.snapshot
+                ),
+            )
+
+            return when (
+                val result = uploadSyncVersion(
+                    binding,
+                    initialVersion,
+                )
+            ) {
+               is DriveResult.Success -> {
+    states.recordUpload(localHash) { current ->
+        if (
+            current == saved &&
+            BackupGuard.canUpload(current, binding)
+        ) {
+            current.copy(
+                syncVersionId = initialVersion.versionId,
+                lastSuccessfulBackupAt = now(),
+            )
+        } else {
+            current
+        }
+    }
+
+    BackupOutcome.Uploaded
+}
+
+                is DriveResult.Failure ->
+                    driveFailure(result.error)
+            }
         }
 
         val remote = parseAndValidate(head.snapshotJson)
@@ -562,7 +597,23 @@ class BackupCoordinator(
             remote.snapshot
         )
 
-        if (localHash == remoteHash) {
+           if (localHash == remoteHash) {
+            if (localVersionId != head.versionId) {
+                states.recordUpload(localHash) { current ->
+                    if (
+                        current == saved &&
+                        BackupGuard.canUpload(current, binding)
+                    ) {
+                        current.copy(
+                            syncVersionId = head.versionId,
+                            lastSuccessfulBackupAt = now(),
+                        )
+                    } else {
+                        current
+                    }
+                }
+            }
+
             return BackupOutcome.Skipped(
                 BackupSkipReason.UP_TO_DATE
             )
@@ -598,7 +649,44 @@ class BackupCoordinator(
                 saved,
             )
         }
+        if (localVersionId == head.versionId) {
+            val newVersion = SyncVersion(
+                versionId = "sync-${head.versionId}-$localHash",
+                parentVersionId = head.versionId,
+                createdAt = head.createdAt,
+                snapshotJson = SnapshotCodec.encode(
+                local.copy(createdAt = head.createdAt)
+                ),
+            )
 
+            return when (
+                val result = uploadSyncVersion(
+                    binding,
+                    newVersion,
+                )
+            ) {
+                is DriveResult.Success -> {
+    states.recordUpload(localHash) { current ->
+        if (
+            current == saved &&
+            BackupGuard.canUpload(current, binding)
+        ) {
+            current.copy(
+                syncVersionId = newVersion.versionId,
+                lastSuccessfulBackupAt = now(),
+            )
+        } else {
+            current
+        }
+    }
+
+    BackupOutcome.Uploaded
+}
+
+                is DriveResult.Failure ->
+                    driveFailure(result.error)
+            }
+        }
         return BackupOutcome.Skipped(
             BackupSkipReason.AWAITING_CHOICE
         )
