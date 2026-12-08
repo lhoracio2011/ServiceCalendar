@@ -334,6 +334,17 @@ class BackupCoordinator(
                 BackupSkipReason.AWAITING_CHOICE
             )
         }
+
+                val syncOutcome = synchronizeVersions(
+            binding,
+            versions,
+            heads.singleOrNull(),
+        )
+
+        if (syncOutcome != null) {
+            return syncOutcome
+        }
+        
         var searched = false
         repeat(MAX_STEPS) {
             val (state, generation) = states.loadWithGeneration()
@@ -470,6 +481,92 @@ class BackupCoordinator(
             }
         }
     }
+    private suspend fun synchronizeVersions(
+        binding: BackupBinding,
+        versions: List<SyncVersion>,
+        head: SyncVersion?,
+    ): BackupOutcome? {
+        val (saved, generation) = states.loadWithGeneration()
+
+        if (generation != binding.dataGeneration) {
+            throw StorageBusy()
+        }
+
+        if (!BackupGuard.canUpload(saved, binding)) {
+            return null
+        }
+
+        val local = SnapshotCodec.readSnapshot(
+            store,
+            utcTimestamp(now()),
+        )
+
+        val localHash = SnapshotCodec.dataFingerprint(local)
+        val localVersionId = saved.syncVersionId
+
+        if (head == null) {
+            if (localVersionId != null) {
+                return BackupOutcome.Failed(
+                    BackupErrorKind.COPY_MISSING
+                )
+            }
+            return null
+        }
+
+        val remote = parseAndValidate(head.snapshotJson)
+
+        if (remote !is SnapshotValidationResult.Valid) {
+            return BackupOutcome.Failed(
+                BackupErrorKind.INVALID_COPY
+            )
+        }
+
+        val remoteHash = SnapshotCodec.dataFingerprint(
+            remote.snapshot
+        )
+
+        if (localHash == remoteHash) {
+            return BackupOutcome.Skipped(
+                BackupSkipReason.UP_TO_DATE
+            )
+        }
+
+        val base = versions.firstOrNull {
+            it.versionId == localVersionId
+        }
+
+        if (base == null) {
+            return BackupOutcome.Skipped(
+                BackupSkipReason.AWAITING_CHOICE
+            )
+        }
+
+        val baseline = parseAndValidate(base.snapshotJson)
+
+        if (baseline !is SnapshotValidationResult.Valid) {
+            return BackupOutcome.Failed(
+                BackupErrorKind.INVALID_COPY
+            )
+        }
+
+        val baseHash = SnapshotCodec.dataFingerprint(
+            baseline.snapshot
+        )
+
+        if (localHash == baseHash) {
+            return receiveSyncVersion(
+                binding,
+                head,
+                localHash,
+                saved,
+            )
+        }
+
+        return BackupOutcome.Skipped(
+            BackupSkipReason.AWAITING_CHOICE
+        )
+    }
+    
     private suspend fun receiveSyncVersion(
         binding: BackupBinding,
         version: SyncVersion,
