@@ -71,6 +71,8 @@ enum class BackupSkipReason {
     AWAITING_CHOICE,
     SYNC_MULTIPLE_HEADS,
     SYNC_LEGACY_MISMATCH,
+    SYNC_BASE_MISSING,
+    SYNC_DATA_CONFLICT,
     UP_TO_DATE,
 
     BUSY,
@@ -626,7 +628,7 @@ class BackupCoordinator(
 
         if (base == null) {
             return BackupOutcome.Skipped(
-                BackupSkipReason.AWAITING_CHOICE
+                BackupSkipReason.SYNC_BASE_MISSING
             )
         }
 
@@ -689,7 +691,7 @@ class BackupCoordinator(
             }
         }
         return BackupOutcome.Skipped(
-            BackupSkipReason.AWAITING_CHOICE
+            BackupSkipReason.SYNC_DATA_CONFLICT
         )
     }
     
