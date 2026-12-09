@@ -31,7 +31,7 @@ object BackupScheduler {
 
     const val LEAVE_WORK_NAME = "service-calendar-leave-backup"
 
-    private const val APP_OPEN_MIN_INTERVAL_MS = 10 * 60 * 1000L
+    private const val APP_OPEN_MIN_INTERVAL_MS = 30 * 1000L
 
     private val lastAppOpenAttempt = AtomicLong(0L)
 
@@ -82,7 +82,7 @@ object BackupScheduler {
     }
 
     fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<BackupWorker>(1, TimeUnit.DAYS)
+        val request = PeriodicWorkRequestBuilder<BackupWorker>(15, TimeUnit.MINUTES)
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
