@@ -111,6 +111,7 @@ data class BackupScreenState(
     val dialog: BackupDialog? = null,
     val notice: BackupNotice? = null,
     val working: Boolean = false,
+    val diagnostic: String? = null,
 ) {
     val restoring: Boolean get() = backup.busy == BackupOperation.RESTORING
 
@@ -156,6 +157,7 @@ class BackupModel(
     private val choiceDismissed = MutableStateFlow(false)
     private val notice = MutableStateFlow<BackupNotice?>(null)
     private val working = MutableStateFlow(false)
+    private val diagnostic = MutableStateFlow<String?>(null)
 
     private var confirmReplaceAccount: String? = null
 
@@ -177,6 +179,8 @@ class BackupModel(
                     notice = note,
                     working = busy,
                 )
+            }.combine(diagnostic) { screen, message ->
+                screen.copy(diagnostic = message)
             }
         }
 
@@ -222,6 +226,7 @@ class BackupModel(
 
     fun backUpNow() = act { controller ->
         val outcome = controller.backUpNow()
+        diagnostic.value = "Resultado: $outcome"
         if (outcome == BackupOutcome.Uploaded) notice.value = BackupNotice.BackupSaved
         outcome
     }
@@ -316,6 +321,7 @@ class BackupModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                diagnostic.value = "Exceção: ${e::class.simpleName}"
             } finally {
                 working.value = false
             }
