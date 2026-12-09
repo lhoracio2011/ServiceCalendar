@@ -512,7 +512,7 @@ class BackupCoordinator(
             }
         if (states.dataChangedSinceBackup()) {
             return BackupOutcome.Skipped(
-                BackupSkipReason.AWAITING_CHOICE
+                BackupSkipReason.NOT_APPLICABLE
             )
         }
 
