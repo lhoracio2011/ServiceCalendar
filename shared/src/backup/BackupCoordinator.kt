@@ -510,11 +510,11 @@ class BackupCoordinator(
                     BackupErrorKind.COPY_MISSING
                 )
             }
-          if (states.dataChangedSinceBackup()) {
-            return BackupOutcome.Failed(
-                BackupErrorKind.STORAGE_BUSY
+        if (states.dataChangedSinceBackup()) {
+            return BackupOutcome.Skipped(
+                BackupSkipReason.AWAITING_CHOICE
             )
-    }
+        }
 
                         val legacyFileId = saved.driveFileId
                 ?: return null
