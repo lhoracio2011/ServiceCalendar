@@ -513,10 +513,8 @@ class BackupCoordinator(
                     BackupErrorKind.COPY_MISSING
                 )
             }
-        if (states.dataChangedSinceBackup()) {
-            return BackupOutcome.Skipped(
-                BackupSkipReason.NOT_APPLICABLE
-            )
+      if (states.dataChangedSinceBackup()) {
+            return null
         }
 
                         val legacyFileId = saved.driveFileId
