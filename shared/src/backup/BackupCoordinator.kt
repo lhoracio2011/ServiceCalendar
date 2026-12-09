@@ -904,7 +904,17 @@ class BackupCoordinator(
             is BackupOutcome.Retry -> outcome.error
             is BackupOutcome.Failed -> outcome.error
             BackupOutcome.NeedsUserAction -> BackupErrorKind.NEEDS_USER_ACTION
-            is BackupOutcome.Skipped -> if (outcome.reason == BackupSkipReason.BUSY) _state.value.lastError else null
+          
+            is BackupOutcome.Skipped -> when (outcome.reason) {
+                BackupSkipReason.BUSY -> _state.value.lastError
+                BackupSkipReason.SYNC_MULTIPLE_HEADS,
+                BackupSkipReason.SYNC_LEGACY_MISMATCH,
+                BackupSkipReason.SYNC_BASE_MISSING,
+                BackupSkipReason.SYNC_DATA_CONFLICT ->
+                    BackupErrorKind.NEEDS_USER_ACTION
+                else -> null
+            }
+
             BackupOutcome.Uploaded, BackupOutcome.Completed -> null
         }
         try {
