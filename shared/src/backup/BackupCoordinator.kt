@@ -69,7 +69,8 @@ enum class BackupSkipReason {
     NOT_CONNECTED,
 
     AWAITING_CHOICE,
-
+    SYNC_MULTIPLE_HEADS,
+    SYNC_LEGACY_MISMATCH,
     UP_TO_DATE,
 
     BUSY,
@@ -331,7 +332,7 @@ class BackupCoordinator(
 
         if (heads.size > 1) {
             return BackupOutcome.Skipped(
-                BackupSkipReason.AWAITING_CHOICE
+                BackupSkipReason.SYNC_MULTIPLE_HEADS
             )
         }
 
@@ -543,7 +544,7 @@ class BackupCoordinator(
                 ) != localHash
             ) {
                 return BackupOutcome.Skipped(
-                    BackupSkipReason.AWAITING_CHOICE
+                    BackupSkipReason.SYNC_LEGACY_MISMATCH
                 )
             }
 
