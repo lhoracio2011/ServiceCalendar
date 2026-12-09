@@ -193,6 +193,13 @@ private fun Body(
     val idle = !state.blocked
 
     ProgressCard(state)
+    state.diagnostic?.let { message ->
+    Text(
+        text = message,
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium
+        )
+    }
     state.notice?.let { Notice(it, onDismissNotice) }
     state.errorText?.let { text ->
         ErrorBanner(text.asString(), retry = state.retry, enabled = idle, onRetry = onRetry)
