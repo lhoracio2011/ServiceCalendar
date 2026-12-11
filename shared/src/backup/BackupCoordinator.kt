@@ -657,6 +657,21 @@ if (base == null) {
     val backupMatchesHead =
         lastBackupHash != null &&
             lastBackupHash == remoteHash
+    if (localVersionId == null && backupMatchesHead) {
+    states.update { current, generation ->
+        if (
+            current == saved &&
+            generation == binding.dataGeneration &&
+            BackupGuard.canUpload(current, binding)
+        ) {
+            current.copy(
+                syncVersionId = head.versionId
+            )
+        } else {
+            current
+        }
+    }
+}
 val diagnostic =
     "Ultimo backup registrado: ${lastBackupHash != null}\n" +
     "Ultimo backup corresponde ao Drive: $backupMatchesHead\n" +
