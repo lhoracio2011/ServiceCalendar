@@ -625,15 +625,37 @@ class BackupCoordinator(
             )
         }
 
-        val base = versions.firstOrNull {
-            it.versionId == localVersionId
-        }
+ val base = versions.firstOrNull {
+    it.versionId == localVersionId
+}
 
-        if (base == null) {
-            return BackupOutcome.Skipped(
-                BackupSkipReason.SYNC_BASE_MISSING
-            )
-        }
+if (base == null) {
+    val matchingBase = versions.distinctBy {
+        it.versionId
+    }.singleOrNull { version ->
+        val validation = parseAndValidate(
+            version.snapshotJson
+        )
+
+        validation is SnapshotValidationResult.Valid &&
+            SnapshotCodec.dataFingerprint(
+                validation.snapshot
+            ) == localHash
+    }
+
+    if (matchingBase != null) {
+        return receiveSyncVersion(
+            binding,
+            head,
+            localHash,
+            saved,
+        )
+    }
+
+    return BackupOutcome.Skipped(
+        BackupSkipReason.SYNC_BASE_MISSING
+    )
+}
 
         val baseline = parseAndValidate(base.snapshotJson)
 
