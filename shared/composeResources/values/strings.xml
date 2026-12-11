@@ -236,6 +236,10 @@
     <string name="backup_error_too_large">O backup é muito grande para ser processado.</string>
     <string name="backup_error_copy_missing">O arquivo de backup não está mais no Google Drive. É necessário realizar uma nova busca.</string>
     <string name="backup_error_unexpected">Ocorreu um erro inesperado. Seus dados permanecem inalterados. Tente novamente.</string>
+    <string name="backup_error_sync_multiple_heads">Existem versões divergentes no Google Drive. A sincronização foi interrompida.</string>
+    <string name="backup_error_sync_legacy_mismatch">Os dados locais são diferentes do backup anterior. Não foi possível iniciar a sincronização.</string>
+    <string name="backup_error_sync_base_missing">A versão de referência da sincronização não foi encontrada.</string>
+    <string name="backup_error_sync_data_conflict">Existem alterações conflitantes entre os dispositivos. A sincronização foi interrompida para proteger os dados.</string>
 
     <string name="snapshot_malformed_json">O arquivo de backup está corrompido ou não pertence a este aplicativo.</string>
     <string name="snapshot_too_large">O arquivo de backup é muito grande para ser restaurado.</string>
