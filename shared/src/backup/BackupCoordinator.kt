@@ -118,6 +118,7 @@ data class BackupUiState(
     val lastError: BackupErrorKind? = null,
     val invalidCopyReason: SnapshotInvalidReason? = null,
     val restorePreview: RestoreReport? = null,
+    val syncDiagnostic: String? = null,
 ) {
     val isBusy: Boolean get() = busy != null
 
