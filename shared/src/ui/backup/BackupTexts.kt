@@ -30,6 +30,10 @@ import app.servicecalendar.resources.backup_error_storage_busy
 import app.servicecalendar.resources.backup_error_storage_full
 import app.servicecalendar.resources.backup_error_too_large
 import app.servicecalendar.resources.backup_error_unexpected
+import app.servicecalendar.resources.backup_error_sync_multiple_heads
+import app.servicecalendar.resources.backup_error_sync_legacy_mismatch
+import app.servicecalendar.resources.backup_error_sync_base_missing
+import app.servicecalendar.resources.backup_error_sync_data_conflict
 import app.servicecalendar.resources.backup_no_backup_yet
 import app.servicecalendar.resources.backup_operation_checking
 import app.servicecalendar.resources.backup_operation_preparing
