@@ -652,14 +652,16 @@ if (base == null) {
             saved,
         )
     }
-println(
-    "SYNC_DIAGNOSTIC: " +
-        "localVersionMissing=${localVersionId == null}, " +
-        "remoteVersions=${versions.distinctBy { it.versionId }.size}, " +
-        "localVersionFound=${versions.any { it.versionId == localVersionId }}, " +
-        "localDataChanged=${states.dataChangedSinceBackup()}, " +
-        "matchingBaseFound=${matchingBase != null}"
-)
+val diagnostic =
+    "Referencia ausente: ${localVersionId == null}\n" +
+    "Versoes no Drive: ${versions.distinctBy { it.versionId }.size}\n" +
+    "Referencia encontrada: ${versions.any { it.versionId == localVersionId }}\n" +
+    "Dados locais alterados: ${states.dataChangedSinceBackup()}\n" +
+    "Base correspondente: ${matchingBase != null}"
+
+_state.update {
+    it.copy(syncDiagnostic = diagnostic)
+}
     return BackupOutcome.Skipped(
         BackupSkipReason.SYNC_BASE_MISSING
     )
