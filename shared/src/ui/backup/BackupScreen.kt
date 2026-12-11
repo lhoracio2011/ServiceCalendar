@@ -193,6 +193,13 @@ private fun Body(
     val idle = !state.blocked
 
     ProgressCard(state)
+    backup.syncDiagnostic?.let { message ->
+    Text(
+        text = message,
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium
+        )
+    }
     state.diagnostic?.let { message ->
     Text(
         text = message,
