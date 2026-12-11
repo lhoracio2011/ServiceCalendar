@@ -651,7 +651,14 @@ if (base == null) {
             saved,
         )
     }
-
+println(
+    "SYNC_DIAGNOSTIC: " +
+        "localVersionMissing=${localVersionId == null}, " +
+        "remoteVersions=${versions.distinctBy { it.versionId }.size}, " +
+        "localVersionFound=${versions.any { it.versionId == localVersionId }}, " +
+        "localDataChanged=${states.dataChangedSinceBackup()}, " +
+        "matchingBaseFound=${matchingBase != null}"
+)
     return BackupOutcome.Skipped(
         BackupSkipReason.SYNC_BASE_MISSING
     )
