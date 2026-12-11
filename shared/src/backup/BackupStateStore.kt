@@ -145,6 +145,10 @@ class BackupStateStore(private val store: DataStore) {
             val stored = db.readBackupDataHash()
             stored == null || stored != SnapshotCodec.dataFingerprint(SnapshotCodec.readSnapshot(db, createdAt = ""))
         }
+        suspend fun lastBackupDataHash(): String? =
+        store.read { db ->
+            db.readBackupDataHash()
+        }
 }
 
 fun SQLiteConnection.readBackupDataHash(): String? =
