@@ -63,6 +63,11 @@ enum class BackupErrorKind {
     COPY_MISSING,
 
     UNEXPECTED,
+
+SYNC_MULTIPLE_HEADS,
+SYNC_LEGACY_MISMATCH,
+SYNC_BASE_MISSING,
+SYNC_DATA_CONFLICT,
 }
 
 enum class BackupSkipReason {
@@ -907,11 +912,17 @@ class BackupCoordinator(
           
             is BackupOutcome.Skipped -> when (outcome.reason) {
                 BackupSkipReason.BUSY -> _state.value.lastError
-                BackupSkipReason.SYNC_MULTIPLE_HEADS,
-                BackupSkipReason.SYNC_LEGACY_MISMATCH,
-                BackupSkipReason.SYNC_BASE_MISSING,
-                BackupSkipReason.SYNC_DATA_CONFLICT ->
-                    BackupErrorKind.NEEDS_USER_ACTION
+            BackupSkipReason.SYNC_MULTIPLE_HEADS ->
+                BackupErrorKind.SYNC_MULTIPLE_HEADS
+            
+            BackupSkipReason.SYNC_LEGACY_MISMATCH ->
+                BackupErrorKind.SYNC_LEGACY_MISMATCH
+            
+            BackupSkipReason.SYNC_BASE_MISSING ->
+                BackupErrorKind.SYNC_BASE_MISSING
+            
+            BackupSkipReason.SYNC_DATA_CONFLICT ->
+                BackupErrorKind.SYNC_DATA_CONFLICT
                 else -> null
             }
 
