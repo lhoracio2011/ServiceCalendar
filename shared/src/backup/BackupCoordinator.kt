@@ -652,7 +652,14 @@ if (base == null) {
             saved,
         )
     }
+    val lastBackupHash = states.lastBackupDataHash()
+
+    val backupMatchesHead =
+        lastBackupHash != null &&
+            lastBackupHash == remoteHash
 val diagnostic =
+    "Ultimo backup registrado: ${lastBackupHash != null}\n" +
+    "Ultimo backup corresponde ao Drive: $backupMatchesHead\n" +
     "Referencia ausente: ${localVersionId == null}\n" +
     "Versoes no Drive: ${versions.distinctBy { it.versionId }.size}\n" +
     "Referencia encontrada: ${versions.any { it.versionId == localVersionId }}\n" +
