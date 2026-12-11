@@ -63,6 +63,10 @@ internal fun backupErrorText(kind: BackupErrorKind, invalidDetail: UiText? = nul
     BackupErrorKind.TOO_LARGE -> UiText.res(Res.string.backup_error_too_large)
     BackupErrorKind.COPY_MISSING -> UiText.res(Res.string.backup_error_copy_missing)
     BackupErrorKind.UNEXPECTED -> UiText.res(Res.string.backup_error_unexpected)
+    BackupErrorKind.SYNC_MULTIPLE_HEADS -> UiText.res(Res.string.backup_error_sync_multiple_heads)
+    BackupErrorKind.SYNC_LEGACY_MISMATCH -> UiText.res(Res.string.backup_error_sync_legacy_mismatch)
+    BackupErrorKind.SYNC_BASE_MISSING -> UiText.res(Res.string.backup_error_sync_base_missing)
+    BackupErrorKind.SYNC_DATA_CONFLICT -> UiText.res(Res.string.backup_error_sync_data_conflict)
 }
 
 internal fun backupOperationText(operation: BackupOperation): UiText = when (operation) {
