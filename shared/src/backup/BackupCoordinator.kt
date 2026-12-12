@@ -747,9 +747,46 @@ _state.update {
                     driveFailure(result.error)
             }
         }
-        return BackupOutcome.Skipped(
+        
+        val merged = SyncMerge.merge(
+            base = baseline.snapshot,
+            local = local,
+            remote = remote.snapshot,
+        ) ?: return BackupOutcome.Skipped(
             BackupSkipReason.SYNC_DATA_CONFLICT
         )
+        
+        val mergedHash = SnapshotCodec.dataFingerprint(
+            merged
+        )
+        
+        val mergedVersion = SyncVersion(
+            versionId = "sync-${head.versionId}-$mergedHash",
+            parentVersionId = head.versionId,
+            createdAt = head.createdAt,
+            snapshotJson = SnapshotCodec.encode(
+                merged.copy(createdAt = head.createdAt)
+            ),
+        )
+        
+        return when (
+            val result = uploadSyncVersion(
+                binding,
+                mergedVersion,
+            )
+        ) 
+    {
+    is DriveResult.Success ->
+        receiveSyncVersion(
+            binding,
+            mergedVersion,
+            localHash,
+            saved,
+        )
+
+    is DriveResult.Failure ->
+        driveFailure(result.error)
+}
     }
     
     private suspend fun receiveSyncVersion(
